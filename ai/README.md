@@ -32,6 +32,13 @@ all of them get the new version):
 make -f ai/Makefile update
 ```
 
+`update` then runs `prune-codex`, which deletes old Codex package releases in
+every account (`<CODEX_HOME>/packages/*/releases/`) and keeps the current
+release and the one before it. Codex never removes old `app-server-daemon`
+releases itself (~0.5 GB each, per account). Only binaries live there; sessions,
+history and logins are untouched. A release a running process uses is kept.
+Preview with `make -f ai/Makefile prune-codex DRY_RUN=1`.
+
 `update` always installs into the default dirs, even when started from an
 account alias. Do not run `codex update` from `codexk`/`codexm`/`codexs`: with
 their `CODEX_HOME` the new version would be stored inside that account dir.
