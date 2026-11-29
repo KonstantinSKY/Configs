@@ -1,5 +1,5 @@
-model = "gpt-5.6-sol"
-model_reasoning_effort = "high"
+model = "gpt-6.2-sol"
+model_reasoning_effort = "medium"
 
 [tui]
 notifications = ["approval-requested", "agent-turn-complete"]
@@ -84,11 +84,15 @@ trust_level = "trusted"
 [projects."/home/sky/Work/Projects/efs-platform"]
 trust_level = "trusted"
 
-[mcp_servers.aix]
-command = "/home/sky/Work/AIX/bin/aix-mcp"
+[projects."/home/sky/Work/Projects/skyccp"]
+trust_level = "trusted"
 
-[mcp_servers.aix.env]
-AIX_HOME = "/home/sky/Work/AIX"
+[projects."/home/sky/Development/AIX"]
+trust_level = "trusted"
+
+[mcp_servers.aix]
+command = "/bin/bash"
+args = ["/home/sky/Work/Configs/ai/codex/aix-mcp-dev.sh"]
 
 [mcp_servers.aix.tools.agent_account_list]
 approval_mode = "approve"
@@ -457,3 +461,4 @@ hide_rate_limit_model_nudge = true
 [notice.model_migrations]
 "gpt-5.3-codex" = "gpt-5.5"
 "gpt-5.5" = "gpt-6.1-sol"
+"gpt-5.6-sol" = "gpt-6.2-sol"

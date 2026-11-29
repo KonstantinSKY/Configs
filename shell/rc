@@ -15,7 +15,17 @@ esac
 [ -d "$HOME/Work" ] && WORK="$HOME/Work" || WORK="$HOME"
 export WORK
 export CONFIGS_PATH="$WORK/Configs"
-export PROJECTS_PATH="$WORK/Projects"
+export DEVELOPMENT_PATH="$HOME/Development"
+case "$(hostname -s)" in
+  [Dd][Ee][Vv])
+    _configs_on_dev=1
+    export PROJECTS_PATH="$DEVELOPMENT_PATH/Projects"
+    ;;
+  *)
+    _configs_on_dev=0
+    export PROJECTS_PATH="$WORK/Projects"
+    ;;
+esac
 export BACKUPS_PATH="$WORK/BackUps"
 CONFIGS_SHELL_DIR="${CONFIGS_SHELL_DIR:-$CONFIGS_PATH/shell}"
 
@@ -49,10 +59,50 @@ alias vi=choose_editor
 
 # --- Everyday helpers ----------------------------------------------------
 
-alias Configs='cd "$CONFIGS_PATH"; ls -ls'
-alias Projects='cd "$PROJECTS_PATH"; ls -ls'
-alias aixdev='cd "$PROJECTS_PATH/aixdev"'
-alias efsp='cd "$PROJECTS_PATH/efs-platform"'
+alias Configs='cd "$CONFIGS_PATH" && ls -ls'
+
+function _configs_dev_command {
+  local directory="$1" remote_command arg
+  shift
+  printf -v remote_command 'cd -- %q && exec' "$directory"
+  for arg in "$@"; do
+    printf -v remote_command '%s %q' "$remote_command" "$arg"
+  done
+  if [ -t 0 ] && [ -t 1 ]; then
+    command ssh -t dev-ts "$remote_command"
+  else
+    command ssh dev-ts "$remote_command"
+  fi
+}
+
+function project {
+  local name="${1:-}" directory="$DEVELOPMENT_PATH/Projects"
+  case "$name" in
+    '') ;;
+    efsp) directory="$directory/efs-platform" ;;
+    *) directory="$directory/$name" ;;
+  esac
+  if [ "$_configs_on_dev" -eq 1 ]; then
+    cd -- "$directory" || return
+    if [ -z "$name" ]; then command ls -ls; fi
+  else
+    _configs_dev_command "$directory" /bin/bash -i
+  fi
+}
+
+function _configs_enter_aix {
+  if [ "$_configs_on_dev" -eq 1 ]; then
+    cd -- "$DEVELOPMENT_PATH/AIX"
+  else
+    _configs_dev_command "$DEVELOPMENT_PATH/AIX" /bin/bash -i
+  fi
+}
+
+alias Projects='project'
+alias AIX='_configs_enter_aix'
+alias aixdev='project aixdev'
+alias efsp='project efsp'
+alias ccp='project skyccp'
 
 # Frameworks such as oh-my-zsh predefine some of these names as aliases.
 unalias la chx cdl 2>/dev/null
@@ -254,17 +304,30 @@ alias tl="tmux list-sessions"
 
 # --- AIX and AI agents ---------------------------------------------------
 
-if [ -r "$WORK/AIX/env" ]; then
-  . "$WORK/AIX/env"
-
-  # s ARGS = aix s ARGS (aix session: list, attach, kill launched sessions).
-  # m ARGS = aix run manager ARGS (launch the manager role).
-  # a ARGS = aix run admin ARGS (launch the admin role).
-  unalias s m a 2>/dev/null
-  alias s='aix s'
-  alias m='aix run manager'
-  alias a='aix run admin'
+if [ "$_configs_on_dev" -eq 1 ]; then
+  if [ -r "$DEVELOPMENT_PATH/AIX/env" ]; then
+    . "$DEVELOPMENT_PATH/AIX/env"
+  fi
+else
+  function aix {
+    local directory="$PWD"
+    case "$directory" in
+      "$WORK/AIX"|"$WORK/AIX"/*)
+        directory="$DEVELOPMENT_PATH/AIX${directory#"$WORK/AIX"}" ;;
+      "$WORK/Projects"|"$WORK/Projects"/*)
+        directory="$DEVELOPMENT_PATH/Projects${directory#"$WORK/Projects"}" ;;
+      "$DEVELOPMENT_PATH"/*) ;;
+      *) directory=/var/tmp/aix ;;
+    esac
+    _configs_dev_command "$directory" /usr/bin/env "AIX_HOME=$DEVELOPMENT_PATH/AIX" \
+      "$DEVELOPMENT_PATH/AIX/bin/aix" "$@"
+  }
 fi
+
+unalias s m a 2>/dev/null
+alias s='aix s'
+alias m='aix run manager'
+alias a='aix run admin'
 
 function ai {
   command make -s -C "$CONFIGS_PATH/ai" "$@"
@@ -412,19 +475,19 @@ alias codexs='CODEX_HOME=$HOME/.codex-s _agent codexs codex'
 alias codexm='CODEX_HOME=$HOME/.codex-m _agent codexm codex'
 alias codexk='CODEX_HOME=$HOME/.codex-k _agent codexk codex'
 # AIX dev variants: same accounts, but run freshly-built aix-mcp (AIX_DEV_HOME)
-alias codex-dev='AIX_DEV_HOME=$HOME/Work/Projects/aixdev _agent codex-dev codex'
-alias codexs-dev='AIX_DEV_HOME=$HOME/Work/Projects/aixdev CODEX_HOME=$HOME/.codex-s _agent codexs-dev codex'
-alias codexm-dev='AIX_DEV_HOME=$HOME/Work/Projects/aixdev CODEX_HOME=$HOME/.codex-m _agent codexm-dev codex'
-alias codexk-dev='AIX_DEV_HOME=$HOME/Work/Projects/aixdev CODEX_HOME=$HOME/.codex-k _agent codexk-dev codex'
-alias claude-dev='AIX_DEV_HOME=$HOME/Work/Projects/aixdev _claude default'
-alias claude-k-dev='AIX_DEV_HOME=$HOME/Work/Projects/aixdev _claude k'
-alias claude-m-dev='AIX_DEV_HOME=$HOME/Work/Projects/aixdev _claude m'
-alias claude-s-dev='AIX_DEV_HOME=$HOME/Work/Projects/aixdev _claude s'
+alias codex-dev='AIX_DEV_HOME="$DEVELOPMENT_PATH/Projects/aixdev" _agent codex-dev codex'
+alias codexs-dev='AIX_DEV_HOME="$DEVELOPMENT_PATH/Projects/aixdev" CODEX_HOME=$HOME/.codex-s _agent codexs-dev codex'
+alias codexm-dev='AIX_DEV_HOME="$DEVELOPMENT_PATH/Projects/aixdev" CODEX_HOME=$HOME/.codex-m _agent codexm-dev codex'
+alias codexk-dev='AIX_DEV_HOME="$DEVELOPMENT_PATH/Projects/aixdev" CODEX_HOME=$HOME/.codex-k _agent codexk-dev codex'
+alias claude-dev='AIX_DEV_HOME="$DEVELOPMENT_PATH/Projects/aixdev" _claude default'
+alias claude-k-dev='AIX_DEV_HOME="$DEVELOPMENT_PATH/Projects/aixdev" _claude k'
+alias claude-m-dev='AIX_DEV_HOME="$DEVELOPMENT_PATH/Projects/aixdev" _claude m'
+alias claude-s-dev='AIX_DEV_HOME="$DEVELOPMENT_PATH/Projects/aixdev" _claude s'
 
 # Backward-compatible dev spellings.
-alias claudek-dev='AIX_DEV_HOME=$HOME/Work/Projects/aixdev _claude k'
-alias claudem-dev='AIX_DEV_HOME=$HOME/Work/Projects/aixdev _claude m'
-alias claudes-dev='AIX_DEV_HOME=$HOME/Work/Projects/aixdev _claude s'
+alias claudek-dev='claude-k-dev'
+alias claudem-dev='claude-m-dev'
+alias claudes-dev='claude-s-dev'
 
 # --- pass: pull before and push after every change -----------------------
 
