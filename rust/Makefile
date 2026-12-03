@@ -5,6 +5,7 @@
 .DEFAULT_GOAL := help
 
 MAKEFLAGS += --no-print-directory
+SHELL := /bin/bash
 
 THIS_MAKEFILE := $(realpath $(lastword $(MAKEFILE_LIST)))
 THIS_DIR := $(patsubst %/,%,$(dir $(THIS_MAKEFILE)))
