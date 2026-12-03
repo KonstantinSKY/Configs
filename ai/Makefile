@@ -1,4 +1,4 @@
-.PHONY: all install install-no-update i install-agents install-claude install-codex update accounts logins status sync-rules sync-codex-rules sync-codex-rules-all link-ai-shared link-codex-shared link-claude-shared codex-profiles clone-codex clone-claude backup-codex-configs restore-codex-configs verify-codex-configs verify v k m s
+.PHONY: all install install-no-update i install-agents install-claude install-codex update prune-codex accounts logins status sync-rules sync-codex-rules sync-codex-rules-all link-ai-shared link-codex-shared link-claude-shared codex-profiles clone-codex clone-claude backup-codex-configs restore-codex-configs verify-codex-configs verify v k m s
 .DEFAULT_GOAL := help
 
 THIS_MAKEFILE := $(abspath $(lastword $(MAKEFILE_LIST)))
@@ -70,6 +70,11 @@ install-codex: ## Install Codex with the official installer
 update: ## Update claude and codex to the latest version (all accounts on this machine)
 	$(call install_agent,claude,$(CLAUDE_INSTALL_URL),,force)
 	$(call install_agent,codex,$(CODEX_INSTALL_URL),CODEX_NON_INTERACTIVE=1,force)
+	@$(MAKE) --no-print-directory -f "$(THIS_MAKEFILE)" prune-codex
+
+prune-codex: ## Remove old Codex package releases in all accounts (keeps current + previous; DRY_RUN=1 to preview)
+	@bash "$(THIS_DIR)/codex/prune-releases.sh" $(if $(DRY_RUN),--dry-run) \
+		$(foreach entry,$(CODEX_PROFILE_MAP),"$(HOME)/$(word 2,$(subst :, ,$(entry)))")
 
 sync-rules: ## Link shared agent rules into runtime directories
 	@$(MAKE) -s -f "$(THIS_MAKEFILE)" sync-codex-rules

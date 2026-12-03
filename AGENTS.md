@@ -333,6 +333,7 @@ are in `ai/README.md`.
 make -f ai/Makefile status           # read-only: binaries, account links, logins
 make -f ai/Makefile install-agents   # no sudo; skips agents already installed
 make -f ai/Makefile update           # latest claude + codex for all accounts
+make -f ai/Makefile prune-codex      # old Codex releases (keeps current + previous); also run by update
 make -f ai/Makefile accounts         # account dirs linked to ai/*/shared
 ```
 
