@@ -89,7 +89,7 @@ enable-bluetooth: ## Enable and start bluetooth.service
 	@sudo systemctl is-active $(BLUETOOTH_SERVICE)
 	@echo "-------------------------------------------------------------------------------"
 
-configure-bluetooth: ## Set AutoEnable=true in /etc/bluetooth/main.conf and restart Bluetooth
+configure-bluetooth: ## Set AutoEnable=true and FastConnectable=true in /etc/bluetooth/main.conf and restart Bluetooth
 	@if [ ! -e "$(BLUETOOTH_MAIN_CONF)" ]; then \
 		echo "❌ Bluetooth main.conf not found: $(BLUETOOTH_MAIN_CONF)"; \
 		exit 1; \
@@ -120,10 +120,26 @@ configure-bluetooth: ## Set AutoEnable=true in /etc/bluetooth/main.conf and rest
 				print "AutoEnable=true"; \
 			} \
 		}' "$(BLUETOOTH_MAIN_CONF)" > "$$tmp"; \
-	sudo install -m 644 "$$tmp" "$(BLUETOOTH_MAIN_CONF)"; \
-	rm -f "$$tmp"
+	tmp2="$$(mktemp)"; \
+	awk '\
+		BEGIN { in_general=0; done=0 } \
+		/^\[General\]$$/ { in_general=1; print; next } \
+		/^\[.*\]$$/ { \
+			if (in_general && !done) { print "FastConnectable = true"; print ""; done=1 } \
+			in_general=0; \
+			print; \
+			next \
+		} \
+		in_general && !done && /^[#[:space:]]*FastConnectable[[:space:]]*=/ { \
+			print "FastConnectable = true"; \
+			done=1; \
+			next \
+		} \
+		{ print }' "$$tmp" > "$$tmp2"; \
+	sudo install -m 644 "$$tmp2" "$(BLUETOOTH_MAIN_CONF)"; \
+	rm -f "$$tmp" "$$tmp2"
 	@sudo systemctl restart $(BLUETOOTH_SERVICE)
-	@echo "✅ AutoEnable=true is configured."
+	@echo "✅ AutoEnable=true and FastConnectable=true are configured."
 	@echo "-------------------------------------------------------------------------------"
 
 bluetooth-open open: ## Power on Bluetooth and make the controller pairable/discoverable for pairing
@@ -247,6 +263,7 @@ bluetooth-headset-verify headset-verify: ## Read-only check of the headset setup
 	[ "$$(systemctl is-enabled $(BLUETOOTH_SERVICE) 2>/dev/null)" = enabled ] && ok "$(BLUETOOTH_SERVICE) enabled" || bad "$(BLUETOOTH_SERVICE) not enabled (make setup)"; \
 	[ "$$(systemctl is-active $(BLUETOOTH_SERVICE) 2>/dev/null)" = active ] && ok "$(BLUETOOTH_SERVICE) active" || bad "$(BLUETOOTH_SERVICE) not active"; \
 	grep -q '^AutoEnable=true' $(BLUETOOTH_MAIN_CONF) 2>/dev/null && ok "AutoEnable=true" || bad "AutoEnable=true missing in $(BLUETOOTH_MAIN_CONF) (make configure-bluetooth)"; \
+	grep -Eq '^FastConnectable[[:space:]]*=[[:space:]]*true' $(BLUETOOTH_MAIN_CONF) 2>/dev/null && ok "FastConnectable=true" || warn "FastConnectable=true missing in $(BLUETOOTH_MAIN_CONF) (make configure-bluetooth)"; \
 	[ "$$(readlink -f $(WIREPLUMBER_CONF_DST) 2>/dev/null)" = "$$(readlink -f $(WIREPLUMBER_CONF_SRC))" ] && ok "WirePlumber rule linked" || bad "WirePlumber rule not linked (make headset-config)"; \
 	btif="$$(ls -d /sys/bus/usb/drivers/btusb/*:1.0 2>/dev/null | head -n 1)"; \
 	if [ -z "$$btif" ]; then \
