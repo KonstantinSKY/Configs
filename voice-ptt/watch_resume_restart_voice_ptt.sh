@@ -6,23 +6,29 @@ RESTART_DELAY="${VOICE_PTT_RESUME_RESTART_DELAY:-5}"
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/voice-ptt"
 RESUME_HEADSETS_FILE="$STATE_DIR/resume-headsets"
+RECOVER_TIMEOUT="${VOICE_PTT_RECOVER_TIMEOUT:-180}"
+
+# bluetoothctl can block forever (e.g. while the adapter is being reset).
+bt() { timeout 5 bluetoothctl "$@" </dev/null; }
 
 echo "Watching logind sleep/resume signals; will restart ${SERVICE_NAME} after resume."
 
 snapshot_connected_audio_devices() {
   mkdir -p "$STATE_DIR"
-  : >"$RESUME_HEADSETS_FILE"
+  local tmp="$RESUME_HEADSETS_FILE.tmp"
+  : >"$tmp"
 
-  bluetoothctl devices Connected | awk '/^Device / { print $2 }' | while IFS= read -r mac; do
-    if bluetoothctl info "$mac" | grep -Eq 'Icon: audio-|UUID: (Headset|Handsfree|Audio Sink|Advanced Audio)'; then
-      echo "$mac" >>"$RESUME_HEADSETS_FILE"
+  bt devices Connected | awk '/^Device / { print $2 }' | while IFS= read -r mac; do
+    if bt info "$mac" | grep -Eq 'Icon: audio-|UUID: (Headset|Handsfree|Audio Sink|Advanced Audio)'; then
+      echo "$mac" >>"$tmp"
     fi
   done
+  mv -f "$tmp" "$RESUME_HEADSETS_FILE"
 
   if [[ -s "$RESUME_HEADSETS_FILE" ]]; then
     echo "Recorded Bluetooth audio devices for resume recovery:"
     while IFS= read -r mac; do
-      bluetoothctl info "$mac" | sed -n '/Name:/p;/Connected:/p'
+      bt info "$mac" | sed -n '/Name:/p'
     done <"$RESUME_HEADSETS_FILE"
   else
     echo "No connected Bluetooth audio devices recorded before suspend."
@@ -37,7 +43,8 @@ recover_recorded_audio_devices() {
 
   while IFS= read -r mac; do
     [[ -n "$mac" ]] || continue
-    bash "$APP_DIR/recover_bluetooth_headset.sh" "$mac" || true
+    timeout "$RECOVER_TIMEOUT" bash "$APP_DIR/recover_bluetooth_headset.sh" "$mac" ||
+      echo "Recovery of ${mac} failed or timed out."
   done <"$RESUME_HEADSETS_FILE"
 }
 

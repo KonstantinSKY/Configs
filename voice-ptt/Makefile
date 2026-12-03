@@ -59,6 +59,7 @@ install-linux: ## Install on Linux (systemd user service), then start if .env is
 	@systemctl --user daemon-reload
 	@systemctl --user disable --now 'app-voice\x2dptt@autostart.service' >/dev/null 2>&1 || true
 	@systemctl --user disable --now bluetooth-headset-watch.service >/dev/null 2>&1 || true
+	@rm -f "$(SYSTEMD_USER_DIR)/bluetooth-headset-watch.service"
 	@if $(MAKE) --no-print-directory -s -f "$(lastword $(MAKEFILE_LIST))" check-env 2>/dev/null; then \
 		echo "Starting voice-ptt..."; \
 		systemctl --user enable --now "$(SYSTEMD_SERVICE_NAME)"; \
