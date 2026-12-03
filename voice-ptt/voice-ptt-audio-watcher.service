@@ -5,6 +5,8 @@ Wants=pipewire-pulse.service
 
 [Service]
 Type=simple
+# Микрофон B450-XT II приоритетнее остальных наушников.
+Environment=VOICE_PTT_PREFERRED_MICS=3C:68:16:4D:BE:89
 ExecStart=/usr/bin/env bash /home/sky/Work/Configs/voice-ptt/watch_audio_restart_voice_ptt.sh voice-ptt.service
 Restart=always
 RestartSec=3
