@@ -158,6 +158,7 @@ create c: ## Create a new Rust workspace project: make create <name>
 	$(MAKE) -C "$$project" -f "$(THIS_MAKEFILE)" rust; \
 	echo "📄 Installing portable project Makefile"; \
 	cp -f "$(PROJECT_MAKEFILE)" "$$project/Makefile"; \
+	bash "$(CONFIGS_DIR)/ai/claude/project/apply.sh" --new "$$project"; \
 	echo "$(SEPARATOR)"; \
 	echo "✅ Done → $$project"
 

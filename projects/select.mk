@@ -25,6 +25,7 @@ rust rs: ## Use Rust: scaffold a Cargo workspace + install the project Makefile
 	echo "🦀 Stack → rust"; \
 	$(MAKE) -f "$(CONFIGS_DIR)/rust/Makefile" rust; \
 	cp -f "$(CONFIGS_DIR)/rust/project.Makefile" Makefile; \
+	bash "$(CONFIGS_DIR)/ai/claude/project/apply.sh" .; \
 	echo "$(SEPARATOR)"; \
 	echo "📂 Project now contains:"; ls -la; \
 	echo "$(SEPARATOR)"; \
@@ -43,6 +44,7 @@ node nd: ## Use Node (toolkit TBD): scaffold + install the project Makefile
 	echo "🟢 Stack → node"; \
 	$(MAKE) -f "$(CONFIGS_DIR)/node/Makefile" node; \
 	cp -f "$(CONFIGS_DIR)/node/project.Makefile" Makefile; \
+	bash "$(CONFIGS_DIR)/ai/claude/project/apply.sh" .; \
 	echo "$(SEPARATOR)"; \
 	echo "📂 Project now contains:"; ls -la; \
 	echo "$(SEPARATOR)"; \
@@ -61,6 +63,7 @@ python py: ## Use Python (toolkit TBD): scaffold + install the project Makefile
 	echo "🐍 Stack → python"; \
 	$(MAKE) -f "$(CONFIGS_DIR)/python/Makefile" python; \
 	cp -f "$(CONFIGS_DIR)/python/project.Makefile" Makefile; \
+	bash "$(CONFIGS_DIR)/ai/claude/project/apply.sh" .; \
 	echo "$(SEPARATOR)"; \
 	echo "📂 Project now contains:"; ls -la; \
 	echo "$(SEPARATOR)"; \

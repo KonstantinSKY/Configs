@@ -5,6 +5,7 @@
 .DEFAULT_GOAL := help
 
 MAKEFLAGS += --no-print-directory
+SHELL := /bin/bash
 
 THIS_MAKEFILE := $(realpath $(lastword $(MAKEFILE_LIST)))
 THIS_DIR := $(patsubst %/,%,$(dir $(THIS_MAKEFILE)))
@@ -39,6 +40,7 @@ new n: ## Create a private GitHub repo and clone it here: make new <name>
 	gh repo create "$$project" --private --clone; \
 	cp "$(SELECTOR)" "$$project/Makefile"; \
 	printf '%s\n' '# OS / editor noise' '.DS_Store' '*.swp' '*.swo' > "$$project/.gitignore"; \
+	bash "$(CONFIGS_DIR)/ai/claude/project/apply.sh" --new "$$project"; \
 	echo "$(SEPARATOR)"; \
 	echo "📂 Inside $$project:"; ls -la "$$project"; \
 	echo "$(SEPARATOR)"; \
