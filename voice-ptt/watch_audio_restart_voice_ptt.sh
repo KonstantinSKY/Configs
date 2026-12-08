@@ -93,7 +93,15 @@ follow_new_headset() {
 }
 
 bt_known="$(bt_macs)"
+# При запуске (например, загрузка без наушников) тоже берём фильтр, если он уже
+# есть: событий о новых источниках может больше не быть.
+start="$(current_source)"
+prefer_denoise
 last="$(current_source)"
+if [[ "$last" != "$start" ]]; then
+  echo "Default source changed at start: ${start:-none} -> ${last}; restarting ${SERVICE_NAME}."
+  systemctl --user restart "$SERVICE_NAME"
+fi
 echo "Watching default audio source (now: ${last:-none}); will restart ${SERVICE_NAME} on change."
 
 pactl subscribe | while IFS= read -r line; do
