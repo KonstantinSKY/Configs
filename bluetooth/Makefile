@@ -59,12 +59,11 @@ WIREPLUMBER_CONF_SRC := $(THIS_DIR)/wireplumber/$(WIREPLUMBER_CONF_NAME)
 WIREPLUMBER_CONF_DIR := $(HOME)/.config/wireplumber/wireplumber.conf.d
 WIREPLUMBER_CONF_DST := $(WIREPLUMBER_CONF_DIR)/$(WIREPLUMBER_CONF_NAME)
 WIREPLUMBER_STATE_DIR := $(HOME)/.local/state/wireplumber
-# RNNoise on the M98 mic (CVSD 8 kHz only: AT+BRSF=63, no codec negotiation, so no mSBC).
-# Runs in filter-chain.service; voice-ptt watcher prefers denoise.bluez_input.<MAC>.
-DENOISE_CONF_NAME := 60-m98-denoise.conf
-DENOISE_CONF_SRC := $(THIS_DIR)/pipewire/$(DENOISE_CONF_NAME)
+# RNNoise mic filters, run in filter-chain.service: the M98 mic (CVSD 8 kHz only:
+# AT+BRSF=63, no codec negotiation, so no mSBC) and the laptop's built-in mic.
+# The voice-ptt watcher prefers denoise.<source> when it exists.
+DENOISE_CONF_SRCS := $(wildcard $(THIS_DIR)/pipewire/*-denoise.conf)
 DENOISE_CONF_DIR := $(HOME)/.config/pipewire/filter-chain.conf.d
-DENOISE_CONF_DST := $(DENOISE_CONF_DIR)/$(DENOISE_CONF_NAME)
 BT_LOG_LINES ?= 80
 SINCE ?= 10 minutes ago
 
@@ -237,14 +236,17 @@ bluetooth-headset-config headset-config: ## Link the WirePlumber headset rule (H
 	@systemctl --user start wireplumber.service
 	@echo "✅ WirePlumber restarted; reconnect the headset if its profile did not change."
 
-bluetooth-headset-denoise headset-denoise: ## Link the RNNoise mic filter (M98) and enable filter-chain.service; no sudo
+bluetooth-headset-denoise headset-denoise: ## Link the RNNoise mic filters (M98, built-in mic) and enable filter-chain.service; no sudo
 	@mkdir -p "$(DENOISE_CONF_DIR)"
-	@if [ -e "$(DENOISE_CONF_DST)" ] && [ ! -L "$(DENOISE_CONF_DST)" ]; then \
-		mv "$(DENOISE_CONF_DST)" "$(DENOISE_CONF_DST).bak.$$(date +%Y%m%d%H%M%S)"; \
-		echo "Backed up existing $(DENOISE_CONF_DST)"; \
-	fi
-	@ln -sfn "$(DENOISE_CONF_SRC)" "$(DENOISE_CONF_DST)"
-	@echo "Linked $(DENOISE_CONF_DST) -> $(DENOISE_CONF_SRC)"
+	@for src in $(DENOISE_CONF_SRCS); do \
+		dst="$(DENOISE_CONF_DIR)/$$(basename "$$src")"; \
+		if [ -e "$$dst" ] && [ ! -L "$$dst" ]; then \
+			mv "$$dst" "$$dst.bak.$$(date +%Y%m%d%H%M%S)"; \
+			echo "Backed up existing $$dst"; \
+		fi; \
+		ln -sfn "$$src" "$$dst"; \
+		echo "Linked $$dst -> $$src"; \
+	done
 	@systemctl --user enable filter-chain.service >/dev/null 2>&1
 	@systemctl --user restart filter-chain.service
 	@echo "✅ filter-chain.service restarted; reconnect the headset so voice-ptt switches to the denoised mic."

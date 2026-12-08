@@ -394,6 +394,12 @@ Only configure these roles when the user explicitly selects them:
   CVSD works). mSBC also works on the laptop with a Realtek 0bda:4853
   adapter; a single silent mSBC recording there was a transient glitch, so
   retest before falling back to CVSD.
+  RNNoise mic filters (`bluetooth/pipewire/*-denoise.conf`, linked by
+  `headset-denoise`, run in `filter-chain.service`) cover the M98 headset
+  (CVSD-only, no mSBC) and the laptop's built-in mic; `voice-ptt-audio-watcher`
+  makes `denoise.<source>` the default mic and recreates a headset's filter on
+  reconnect, because module-filter-chain removes itself when its mic goes away.
+  Keep the built-in mic source volume near 25%: at 100% it clips constantly.
 - `docker`: enables Docker and adds the user to the privileged `docker` group.
 - `kvm`: changes libvirt/QEMU services, groups, configuration, and networking.
 - `megasync`: installs a user service and may enable user lingering.

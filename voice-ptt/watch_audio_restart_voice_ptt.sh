@@ -32,15 +32,40 @@ preferred_mac() {
   done
 }
 
-# Источник микрофона наушников: фильтр шумоподавления denoise.bluez_input.<MAC>
-# (~/.config/pipewire/pipewire.conf.d/*-denoise.conf), если он есть, иначе сам микрофон.
+# Фильтры шумоподавления RNNoise: denoise.<источник> из
+# ~/.config/pipewire/filter-chain.conf.d/*-denoise.conf (filter-chain.service).
+DENOISE_CONF_DIR="${HOME}/.config/pipewire/filter-chain.conf.d"
+
+source_exists() {
+  pactl list short sources | awk -v n="$1" '$2==n {f=1} END {exit !f}'
+}
+
+# Источник для микрофона: его фильтр denoise.<источник>, если он есть, иначе сам источник.
 mic_source() {
-  local denoise="denoise.bluez_input.$1"
-  if pactl list short sources | awk -v n="$denoise" '$2==n {f=1} END {exit !f}'; then
-    printf '%s' "$denoise"
-  else
-    printf '%s' "bluez_input.$1"
-  fi
+  if source_exists "denoise.$1"; then printf '%s' "denoise.$1"; else printf '%s' "$1"; fi
+}
+
+# Фильтр удаляет себя, когда его микрофон пропадает (так устроен
+# module-filter-chain), поэтому для вернувшихся наушников его пересоздаём
+# перезапуском filter-chain.service, если для них есть конфиг.
+ensure_denoise() {
+  local i
+  source_exists "denoise.$1" && return 0
+  grep -qsF "\"denoise.$1\"" "$DENOISE_CONF_DIR"/*-denoise.conf || return 0
+  echo "Recreating noise filter for $1."
+  systemctl --user restart filter-chain.service
+  for i in 1 2 3 4 5 6 7 8 9 10; do source_exists "denoise.$1" && return 0; sleep 0.5; done
+}
+
+# Если у микрофона по умолчанию есть фильтр, микрофоном становится фильтр
+# (например, WirePlumber после отключения наушников вернул встроенный микрофон).
+prefer_denoise() {
+  local default
+  default="$(pactl get-default-source 2>/dev/null)" || return 0
+  [[ -n "$default" && "$default" != denoise.* ]] || return 0
+  source_exists "denoise.$default" || return 0
+  echo "Using noise filter denoise.${default} as the default mic."
+  pactl set-default-source "denoise.$default"
 }
 
 # Последние подключённые наушники становятся звуком и микрофоном по умолчанию,
@@ -62,7 +87,8 @@ follow_new_headset() {
   else
     echo "Headset ${mac} connected; keeping preferred mic ${mic}${sink:+, switching output}."
   fi
-  pactl set-default-source "$(mic_source "$mic")"
+  ensure_denoise "bluez_input.$mic"
+  pactl set-default-source "$(mic_source "bluez_input.$mic")"
   [[ -n "$sink" ]] && pactl set-default-sink "$sink"
 }
 
@@ -77,6 +103,7 @@ pactl subscribe | while IFS= read -r line; do
   esac
   sleep "$SETTLE"
   follow_new_headset
+  prefer_denoise
   now="$(current_source)"
   if [[ -n "$now" && "$now" != *"#" && "$now" != "$last" ]]; then
     echo "Default source changed: ${last:-none} -> ${now}; restarting ${SERVICE_NAME}."
