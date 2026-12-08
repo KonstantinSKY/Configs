@@ -1,0 +1,24 @@
+# {{NAME}}
+
+Entry point for coding agents. Codex reads this file; Claude reads it through
+the `CLAUDE.md` link. Keep it short and current, and move long material to
+`docs/`.
+
+## Project
+
+- What it is: TODO, one or two sentences.
+- Stack: TODO.
+- Layout: TODO, the main directories and what lives in each.
+
+## Commands
+
+The Makefile is the interface; `make help` lists every target.
+
+- `make check`: the full local gate to run before a commit.
+- `make fmt`: format the sources.
+
+## Rules
+
+- Commit directly to `main`; push only when asked.
+- Never commit secrets, tokens, credentials or `.env` files.
+- Preserve uncommitted changes you did not make.

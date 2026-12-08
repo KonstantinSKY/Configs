@@ -95,6 +95,35 @@ outside this repository), the `claude`/`claude-k`/... aliases pass it as
 `CLAUDE_CODE_OAUTH_TOKEN` for that launch only, and it wins over `/login`.
 Remove the file to go back to `/login`. Never commit or print it.
 
+## Project setup
+
+`claude/project/` is the per-project template that Claude and Codex share:
+
+- `AGENTS.md` (from `AGENTS.md.template`) is the instruction file; Codex reads
+  it, and `CLAUDE.md` is a link to it, so both agents read the same text.
+- `.claude/settings.json`: coding plugins (context7, feature-dev; Rust adds
+  rust-analyzer-lsp; MCP server projects add mcp-server-dev), routine
+  permissions (git, gh, rg, cargo, and the project's own check/fmt/test make
+  targets), and for Rust a hook that formats each edited `.rs` file with the
+  project's rustfmt setup (`rustfmt-edited.sh`).
+- `.mcp.json`: the `aix` MCP server, for AIX projects (a `.<name>.aix` marker).
+- `.gitignore`: all of the above is tracked; only the personal
+  `.claude/settings.local.json` is ignored.
+
+Files are copied into the project, not linked, so a repository works on any
+machine. New projects get them automatically: `make new` (projects/Makefile)
+creates `AGENTS.md`, `CLAUDE.md` and the base settings, and picking a stack
+(`make rust` from the selector, or `make -f rust/Makefile create`) adds the
+stack layer. For an existing project, or after the template changes:
+
+```bash
+make -f ai/Makefile claude-project P=<dir> [NEW=1]   # NEW=1 adds AGENTS.md from the template
+make -f ai/Makefile claude-project-all               # every repo under ~/Development/Projects with .claude/settings.json
+```
+
+The script only adds and merges, so running it again is safe; it never
+touches `.claude/settings.local.json` other than untracking it.
+
 ## Shared files are written by the agents
 
 The agents update their own settings. Codex, for example, adds a trusted

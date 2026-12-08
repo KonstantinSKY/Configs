@@ -1,4 +1,4 @@
-.PHONY: all install install-no-update i install-agents install-claude install-codex update prune-codex accounts logins status sync-rules sync-codex-rules sync-codex-rules-all link-ai-shared link-codex-shared link-claude-shared codex-profiles clone-codex clone-claude backup-codex-configs restore-codex-configs verify-codex-configs verify v k m s
+.PHONY: all install install-no-update i install-agents install-claude install-codex update prune-codex accounts logins status sync-rules sync-codex-rules sync-codex-rules-all link-ai-shared link-codex-shared link-claude-shared codex-profiles clone-codex clone-claude claude-project claude-project-all backup-codex-configs restore-codex-configs verify-codex-configs verify v k m s
 .DEFAULT_GOAL := help
 
 THIS_MAKEFILE := $(abspath $(lastword $(MAKEFILE_LIST)))
@@ -24,6 +24,8 @@ CODEX_PROFILE_MAP := default:.codex k:.codex-k m:.codex-m s:.codex-s
 CODEX_PROFILE_NAMES := k m s
 CLAUDE_SHARED_DIR := $(THIS_DIR)/claude/shared
 CLAUDE_PROFILE_NAMES := k m s
+CLAUDE_PROJECT_TPL := $(THIS_DIR)/claude/project
+PROJECTS_ROOT ?= $(HOME)/Development/Projects
 
 all: install ## Install AI packages, sync rules, and verify
 
@@ -208,6 +210,18 @@ logins: ## Show which Codex/Claude accounts on this machine still need a login
 		if [ -e "$$dir/.credentials.json" ]; then echo "  ✅ $$cmd"; \
 		elif [ -d "$$dir" ]; then echo "  ⏳ $$cmd  (run: $$cmd, then /login)"; \
 		else echo "  ➖ $$cmd  (no $$dir; run: make -f ai/Makefile accounts)"; fi; \
+	done
+
+claude-project: ## Apply the Claude/Codex project setup: make -f ai/Makefile claude-project [P=<dir>] [NEW=1] [KIND=rust|code|docs]
+	@bash "$(CLAUDE_PROJECT_TPL)/apply.sh" $(if $(NEW),--new) "$(or $(P),$(CURDIR))"
+
+claude-project-all: ## Re-apply the project setup to every repo under PROJECTS_ROOT that has .claude/settings.json
+	@set -e; \
+	find "$(PROJECTS_ROOT)" -mindepth 3 -maxdepth 4 -path '*/.claude/settings.json' \
+		-not -path '*/target/*' -not -path '*/node_modules/*' | sort | while read -r f; do \
+		d="$${f%/.claude/settings.json}"; \
+		[ -e "$$d/.git" ] || continue; \
+		bash "$(CLAUDE_PROJECT_TPL)/apply.sh" "$$d"; \
 	done
 
 codex-profiles: link-codex-shared ## Restore tracked Codex profile links without auth/history/state
