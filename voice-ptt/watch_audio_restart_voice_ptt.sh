@@ -32,6 +32,17 @@ preferred_mac() {
   done
 }
 
+# Источник микрофона наушников: фильтр шумоподавления denoise.bluez_input.<MAC>
+# (~/.config/pipewire/pipewire.conf.d/*-denoise.conf), если он есть, иначе сам микрофон.
+mic_source() {
+  local denoise="denoise.bluez_input.$1"
+  if pactl list short sources | awk -v n="$denoise" '$2==n {f=1} END {exit !f}'; then
+    printf '%s' "$denoise"
+  else
+    printf '%s' "bluez_input.$1"
+  fi
+}
+
 # Последние подключённые наушники становятся звуком и микрофоном по умолчанию,
 # чтобы при смене наушников не переключать устройства вручную; микрофон из
 # PREFERRED_MICS, если подключён, важнее. Если появилось сразу несколько
@@ -51,7 +62,7 @@ follow_new_headset() {
   else
     echo "Headset ${mac} connected; keeping preferred mic ${mic}${sink:+, switching output}."
   fi
-  pactl set-default-source "bluez_input.${mic}"
+  pactl set-default-source "$(mic_source "$mic")"
   [[ -n "$sink" ]] && pactl set-default-sink "$sink"
 }
 

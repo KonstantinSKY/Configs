@@ -20,6 +20,7 @@
 	bluetooth-headset headset hfp \
 	bluetooth-audio-status audio \
 	bluetooth-headset-config headset-config \
+	bluetooth-headset-denoise headset-denoise \
 	bluetooth-headset-pair headset-pair \
 	bluetooth-headset-verify headset-verify \
 	bluetooth-headset-install headset-install
@@ -37,7 +38,8 @@ endif
 BLUETOOTH_PACKAGES = \
 	bluez \
 	bluez-utils \
-	blueman
+	blueman \
+	noise-suppression-for-voice
 
 BLUETOOTH_SERVICE := bluetooth.service
 BLUETOOTH_MAIN_CONF := /etc/bluetooth/main.conf
@@ -57,6 +59,12 @@ WIREPLUMBER_CONF_SRC := $(THIS_DIR)/wireplumber/$(WIREPLUMBER_CONF_NAME)
 WIREPLUMBER_CONF_DIR := $(HOME)/.config/wireplumber/wireplumber.conf.d
 WIREPLUMBER_CONF_DST := $(WIREPLUMBER_CONF_DIR)/$(WIREPLUMBER_CONF_NAME)
 WIREPLUMBER_STATE_DIR := $(HOME)/.local/state/wireplumber
+# RNNoise on the M98 mic (CVSD 8 kHz only: AT+BRSF=63, no codec negotiation, so no mSBC).
+# Runs in filter-chain.service; voice-ptt watcher prefers denoise.bluez_input.<MAC>.
+DENOISE_CONF_NAME := 60-m98-denoise.conf
+DENOISE_CONF_SRC := $(THIS_DIR)/pipewire/$(DENOISE_CONF_NAME)
+DENOISE_CONF_DIR := $(HOME)/.config/pipewire/filter-chain.conf.d
+DENOISE_CONF_DST := $(DENOISE_CONF_DIR)/$(DENOISE_CONF_NAME)
 BT_LOG_LINES ?= 80
 SINCE ?= 10 minutes ago
 
@@ -229,6 +237,18 @@ bluetooth-headset-config headset-config: ## Link the WirePlumber headset rule (H
 	@systemctl --user start wireplumber.service
 	@echo "✅ WirePlumber restarted; reconnect the headset if its profile did not change."
 
+bluetooth-headset-denoise headset-denoise: ## Link the RNNoise mic filter (M98) and enable filter-chain.service; no sudo
+	@mkdir -p "$(DENOISE_CONF_DIR)"
+	@if [ -e "$(DENOISE_CONF_DST)" ] && [ ! -L "$(DENOISE_CONF_DST)" ]; then \
+		mv "$(DENOISE_CONF_DST)" "$(DENOISE_CONF_DST).bak.$$(date +%Y%m%d%H%M%S)"; \
+		echo "Backed up existing $(DENOISE_CONF_DST)"; \
+	fi
+	@ln -sfn "$(DENOISE_CONF_SRC)" "$(DENOISE_CONF_DST)"
+	@echo "Linked $(DENOISE_CONF_DST) -> $(DENOISE_CONF_SRC)"
+	@systemctl --user enable filter-chain.service >/dev/null 2>&1
+	@systemctl --user restart filter-chain.service
+	@echo "✅ filter-chain.service restarted; reconnect the headset so voice-ptt switches to the denoised mic."
+
 bluetooth-headset-pair headset-pair: ## Pair, trust, and connect BT_HEADSET (put the headset in pairing mode first); skips pairing if already paired
 	@bluetoothctl power on >/dev/null
 	@if bluetoothctl info $(BT_HEADSET) 2>/dev/null | grep -q 'Paired: yes'; then \
@@ -283,7 +303,7 @@ bluetooth-headset-verify headset-verify: ## Read-only check of the headset setup
 	if echo "$$info" | grep -q 'Connected: yes'; then \
 		profile="$$(pactl list cards 2>/dev/null | awk -v c='$(BT_HEADSET_CARD)' '$$2==c{f=1} f&&/Active Profile:/{print $$3; exit}')"; \
 		[ "$$profile" = "$(BT_HEADSET_PROFILE)" ] && ok "headset profile $$profile" || bad "headset profile is '$$profile', expected $(BT_HEADSET_PROFILE)"; \
-		case "$$(pactl get-default-source 2>/dev/null)" in bluez_input.*) ok "default mic is the headset";; *) bad "default mic is not the headset";; esac; \
+		case "$$(pactl get-default-source 2>/dev/null)" in bluez_input.*|denoise.bluez_input.*) ok "default mic is the headset";; *) bad "default mic is not the headset";; esac; \
 	else \
 		warn "headset not connected; profile and mic not checked"; \
 	fi; \
@@ -295,6 +315,7 @@ bluetooth-headset-verify headset-verify: ## Read-only check of the headset setup
 bluetooth-headset-install headset-install: ## Full headset restore: packages+service (sudo), WirePlumber rule, pair, verify
 	@$(MAKE) -s -f $(THIS_MAKEFILE) bluetooth-setup
 	@$(MAKE) -s -f $(THIS_MAKEFILE) headset-config
+	@$(MAKE) -s -f $(THIS_MAKEFILE) headset-denoise
 	@$(MAKE) -s -f $(THIS_MAKEFILE) headset-pair
 	@sleep 3
 	@$(MAKE) -s -f $(THIS_MAKEFILE) headset-verify
