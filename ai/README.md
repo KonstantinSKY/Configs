@@ -71,7 +71,7 @@ s         -             -           ~/.claude-s    claude-s
 An interactive start from a plain terminal opens a tmux session named after
 the alias (`claude-k`, then `claude-k-2`, ...), so a closed window or a dropped
 ssh does not end the agent; reattach with `tmux attach -t claude-k`. Inside
-tmux, for one-shot commands (`claude -p`, `codex exec`, `login`, `update`,
+Herdr or tmux, for one-shot commands (`claude -p`, `codex exec`, `login`, `update`,
 `--version`), or when output is piped, the agent runs directly.
 `command codex` skips the wrapper.
 

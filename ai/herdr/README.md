@@ -20,11 +20,13 @@ From a project directory, start a named session:
 herdr --session aix-test
 ```
 
-In a Herdr pane, launch an agent with its installed binary:
+In a Herdr pane, use the Configs shell commands for your usual profiles:
 
 ```sh
-~/.local/bin/codex
+codex
 ```
+
+Use `claude` for Claude Code or `codexk` for the Codex `k` account.
 
 Press `Ctrl+B`, then `Q` to detach. Use `herdr session list` to see
 sessions and `herdr session attach aix-test` to reconnect. Run

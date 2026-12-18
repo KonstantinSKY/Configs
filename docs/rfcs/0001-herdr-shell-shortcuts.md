@@ -9,6 +9,18 @@ Start a named session from a project directory with `h --session work`.
 Agents start in their pane's current directory. Attaching to an existing
 session preserves the working directory of each pane.
 
+Inside a Herdr pane, `codex`, `claude`, and the Configs account aliases run
+in that pane. To use `h as`, invoke it from a different terminal and choose
+a target pane whose foreground process is an idle shell.
+
+Run `h codex` to split the active pane in Default and start Codex in the
+calling directory. Arguments such as `h codex --model MODEL --profile PROFILE`
+go to Codex. Put any `--env NAME=VALUE` options first to set environment
+variables in the new pane, as in
+`h codex --env RUST_LOG=debug -- --model MODEL`.
+`h codex --background` leaves focus on the existing pane.
+`h codex --background exec 'TASK'` runs a non-interactive Codex task there.
+
 | Shortcut | Herdr command |
 | --- | --- |
 | `h sl` | `herdr session list` |

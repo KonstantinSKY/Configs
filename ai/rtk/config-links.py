@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from time import time_ns
@@ -10,6 +11,8 @@ import tomllib
 
 
 RTK_DIR = Path(__file__).resolve().parent
+CLAUDE_PROFILES = (".claude", ".claude-k", ".claude-m", ".claude-s")
+CLAUDE_PLUGIN = "rtk-bash@configs-rtk"
 
 
 def is_linked(source: Path, target: Path) -> bool:
@@ -52,9 +55,42 @@ def link_config(source: Path, target: Path) -> None:
     print(f"Linked {target} to {source}")
 
 
+def install_claude_plugin(home: Path, executable: str) -> None:
+    shared_settings = RTK_DIR.parent / "claude" / "shared" / "settings.json"
+    for profile in CLAUDE_PROFILES:
+        target = home / profile / "settings.json"
+        if not is_linked(shared_settings, target):
+            raise SystemExit(f"Expected {target} to link to {shared_settings}; run make link")
+
+    # The registration lives in each profile's plugin registry. Keep the local
+    # marketplace declaration out of the shared settings and real projects.
+    with TemporaryDirectory(prefix="configs-rtk-marketplace-") as work:
+        env = dict(os.environ, CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC="1")
+        for profile in CLAUDE_PROFILES:
+            env["CLAUDE_CONFIG_DIR"] = str(home / profile)
+            for args in (
+                ("marketplace", "add", str(RTK_DIR / "claude-marketplace"), "--scope", "local"),
+                ("install", CLAUDE_PLUGIN, "--scope", "user"),
+            ):
+                subprocess.run([executable, "plugin", *args], env=env, cwd=work, check=True)
+
+        plugins = read_config(shared_settings, ".json").get("enabledPlugins", {})
+        if plugins.get(CLAUDE_PLUGIN) is not True:
+            subprocess.run(
+                [executable, "plugin", "enable", CLAUDE_PLUGIN, "--scope", "user"],
+                env=env,
+                cwd=work,
+                check=True,
+            )
+
+
 def main() -> None:
-    operation, home_arg = sys.argv[1:]
+    operation, home_arg, *args = sys.argv[1:]
     home = Path(home_arg)
+    if operation == "claude-plugin":
+        install_claude_plugin(home, args[0])
+        return
+
     rtk_config_dir = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config") / "rtk"
     codex_hooks = RTK_DIR / "codex-hooks.json"
     claude_settings = RTK_DIR.parent / "claude" / "shared" / "settings.json"
@@ -65,7 +101,7 @@ def main() -> None:
     )
     links.extend(
         (claude_settings, home / profile / "settings.json")
-        for profile in (".claude", ".claude-k", ".claude-m", ".claude-s")
+        for profile in CLAUDE_PROFILES
     )
 
     if operation == "verify":

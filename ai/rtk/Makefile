@@ -7,11 +7,15 @@ THIS_MAKEFILE := $(abspath $(lastword $(MAKEFILE_LIST)))
 THIS_DIR := $(dir $(THIS_MAKEFILE))
 RTK_VERSION := 1.4.0
 BINDIR ?= $(HOME)/.local/bin
+CLAUDE ?= $(HOME)/.local/bin/claude
 
-.PHONY: install install-bin link verify hooks check
+.PHONY: install install-bin link verify hooks check claude-plugin
 
 install: install-bin
 	@$(MAKE) --no-print-directory -f "$(THIS_MAKEFILE)" link
+	if [ -x "$(CLAUDE)" ]; then
+		$(MAKE) --no-print-directory -f "$(THIS_MAKEFILE)" claude-plugin
+	fi
 
 install-bin:
 	@binary="$(BINDIR)/rtk"
@@ -54,6 +58,9 @@ link:
 	python3 "$(THIS_DIR)config-links.py" link "$(HOME)"
 
 hooks: link
+
+claude-plugin:
+	@python3 "$(THIS_DIR)config-links.py" claude-plugin "$(HOME)" "$(CLAUDE)"
 
 check: verify
 	@python3 "$(THIS_DIR)hook-check.py" "$(BINDIR)/rtk"

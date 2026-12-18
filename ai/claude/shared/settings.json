@@ -10,7 +10,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "rtk_dir=\"${XDG_CONFIG_HOME:-$HOME/.config}/rtk\"; if { [ \"$rtk_dir/config.toml\" -ef \"${CONFIGS_PATH:-$HOME/Work/Configs}/ai/rtk/config.toml\" ] || [ -f \"$rtk_dir/configs-claude-hook\" ]; } && command -v rtk >/dev/null 2>&1; then exec rtk hook claude; fi"
+            "command": "python3 -I \"${CONFIGS_PATH:-$HOME/Work/Configs}/ai/rtk/claude-hook.py\""
           }
         ]
       }
@@ -49,7 +49,8 @@
     "context7@anthropic-plugin-directory": false,
     "claude-md-management@claude-plugins-official": true,
     "feature-dev@claude-plugins-official": false,
-    "security-guidance@claude-plugins-official": false
+    "security-guidance@claude-plugins-official": false,
+    "rtk-bash@configs-rtk": true
   },
   "effortLevel": "high",
   "modelSettings": {

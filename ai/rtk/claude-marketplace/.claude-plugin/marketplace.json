@@ -1,0 +1,12 @@
+{
+  "name": "configs-rtk",
+  "owner": {
+    "name": "Configs"
+  },
+  "plugins": [
+    {
+      "name": "rtk-bash",
+      "source": "./rtk-bash"
+    }
+  ]
+}

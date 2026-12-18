@@ -1,0 +1,8 @@
+# RTK rewrites these commands before Codex checks command approvals.
+# Mirror the corresponding Git, Cargo, and ripgrep approvals.
+prefix_rule(pattern=["rtk", "git", ["status", "diff", "log", "show"]], decision="allow")
+prefix_rule(pattern=["rtk", "git", "branch", "--show-current"], decision="allow")
+prefix_rule(pattern=["rtk", "git", "fetch"], decision="allow")
+prefix_rule(pattern=["rtk", "cargo", ["check", "build", "clippy", "test"]], decision="allow")
+prefix_rule(pattern=["rtk", "cargo", "fmt", "--check"], decision="allow")
+prefix_rule(pattern=["rtk", "rg"], decision="allow")
