@@ -15,6 +15,7 @@
 #   AGENTS.md / CLAUDE.md  Codex reads AGENTS.md; CLAUDE.md is a link to it
 #   .claude/settings.json  coding plugins + routine permissions (merged)
 #   .claude/hooks/         rustfmt-edited.sh, for Rust projects
+#   .codex/               project MCP, command rules and Rust hook
 #   .mcp.json              the aix MCP server, for AIX projects (.<name>.aix)
 set -euo pipefail
 
@@ -38,15 +39,18 @@ if [ -z "$kind" ]; then
     done
   fi
 fi
-echo "claude project setup: $name ($kind)"
+echo "Claude/Codex project setup: $name ($kind)"
 
 # 1. .gitignore
 touch .gitignore
 before=$(cat .gitignore)
-sed -i -E '/^\.claude\/?$/d; /^\.mcp\.json$/d; /^(AGENTS|CLAUDE)\.md$/d' .gitignore
+sed -i -E '/^\/?\.claude\/?$/d; /^\/?\.codex\/?$/d; /^\.mcp\.json$/d; /^(AGENTS|CLAUDE)\.md$/d' .gitignore
 if ! grep -qxF '.claude/settings.local.json' .gitignore; then
   [ -s .gitignore ] && [ -n "$(tail -c1 .gitignore)" ] && echo >> .gitignore
   printf '\n# Personal Claude settings; .claude/settings.json is shared\n.claude/settings.local.json\n' >> .gitignore
+fi
+if [ "$kind" != docs ] && ! grep -qxF '/.codex/local/' .gitignore; then
+  printf '\n# Personal Codex files\n/.codex/local/\n' >> .gitignore
 fi
 [ "$before" = "$(cat .gitignore)" ] || log ".gitignore updated"
 if git ls-files --error-unmatch .claude/settings.local.json >/dev/null 2>&1; then
@@ -66,6 +70,7 @@ fi
 [ -e AGENTS.md ] || log "note: no AGENTS.md yet (run with --new for a template)"
 
 [ "$kind" = docs ] && exit 0
+command -v python3 >/dev/null || { echo "apply.sh: Python 3.11+ is required" >&2; exit 1; }
 
 # 3. .claude/settings.json
 mkdir -p .claude
@@ -116,3 +121,6 @@ if ls .*.aix >/dev/null 2>&1; then
   jq '.mcpServers.aix //= {"type":"stdio","command":"/bin/bash","args":["/home/sky/Work/Configs/ai/codex/aix-mcp-dev.sh"]}' .mcp.json > "$tmp"
   if cmp -s "$tmp" .mcp.json; then rm -f "$tmp"; else cat "$tmp" > .mcp.json; rm -f "$tmp"; log ".mcp.json: aix added"; fi
 fi
+
+# 5. Codex MCP, shell rules, and Rust hook.
+python3 "$here/codex-project.py" "$here" "$kind" "$allow"

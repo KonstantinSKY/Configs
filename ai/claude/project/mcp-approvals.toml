@@ -1,0 +1,311 @@
+[mcp_servers.aix.tools.agent_account_list]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.agent_account_usage]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.agent_config_add]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.agent_config_get]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.agent_config_list]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.agent_config_update]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.agent_context_get]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.agent_provider_list]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.blueprint_add]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.blueprint_get]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.blueprint_init]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.blueprint_list]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.blueprint_status]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.brief_add]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.brief_get]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.brief_init]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.brief_list]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.brief_status]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.db_status]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.doc_add]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.doc_context_add]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.doc_context_get]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.doc_context_list]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.doc_context_parent_set]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.doc_context_ref_add]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.doc_get]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.doc_init]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.doc_list]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.git_commit]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.git_push]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.git_unstage]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.http_probe]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.lifecycle_bind]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.lifecycle_get]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.lifecycle_list]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.lifecycle_status]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.map_tag_list]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.note_add]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.note_dismiss]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.note_link]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.note_list]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.project_config_get]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.project_current]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.project_get]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.project_init]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.project_list]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.project_map_profile_get]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.project_map_profile_refresh]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.report_add]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.report_list]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.rfc_add]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.rfc_brief_link]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.rfc_get]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.rfc_init]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.rfc_list]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.rfc_status]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.role_add]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.role_get]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.role_list]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.role_rule_add]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.role_rule_get]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.role_rule_init]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.role_rule_list]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.role_rule_parent_set]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.role_update]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.run]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.runtime_backup]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.runtime_status]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.rust_verify]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.session_compact]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.session_continue_after]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.session_kill]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.task_add]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.task_adhoc]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.task_dep_add]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.task_dep_list]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.task_get]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.task_init]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.task_launch]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.task_list]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.task_status]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.task_status_history]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.tcp_server_start]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.tcp_server_stop]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.tcp_target_list]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.tcp_target_set]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.tool_policy_get]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.tool_policy_list]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.tool_policy_tool_add]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.tool_policy_tool_remove]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.tool_policy_update]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.web_page_check]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.work_complete]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.work_log]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.work_status]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.work_stop]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.work_usage]
+approval_mode = "approve"
+
+[mcp_servers.aix.tools.workflow_status]
+approval_mode = "approve"
+
+[mcp_servers.efs.tools.buffer_fill]
+approval_mode = "approve"
+
+[mcp_servers.efs.tools.chart_sync]
+approval_mode = "approve"
+
+[mcp_servers.efs.tools.construct_update]
+approval_mode = "approve"
+
+[mcp_servers.efs.tools.engine_history_import]
+approval_mode = "approve"
+
+[mcp_servers.efs.tools.mt4_history_load]
+approval_mode = "approve"
+
+[mcp_servers.efs.tools.mt4_reference_fill]
+approval_mode = "approve"

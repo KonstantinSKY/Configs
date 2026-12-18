@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-.PHONY: help status mount setup upgrade dependencies ai voice-ptt verify check-work user-update \
+.PHONY: help status mount setup upgrade dependencies ai voice-ptt verify check check-work user-update \
 	detect restore-status restore-core restore-packages restore-workspace \
 	restore-user restore-desktop restore-verify \
 	dev dev-status dev-verify \
@@ -66,6 +66,7 @@ help: ## Show the first-run and assistant setup commands
 	@echo "  make upgrade     Rank EndeavourOS/Arch mirrors, then fully upgrade"
 	@echo "  make dependencies Install system and Voice PTT dependencies"
 	@echo "  make ai          Install and configure AI CLI tools"
+	@echo "  make check       Check RTK hook rewrites for Codex and Claude Code"
 	@echo "  make voice-ptt   Install, autostart, and start Voice PTT"
 	@echo "  make cloudflared Install Cloudflare Tunnel client"
 	@echo "  make verify      Verify the mounted workspace and Voice PTT"
@@ -92,6 +93,9 @@ help: ## Show the first-run and assistant setup commands
 	@echo "  make restore-status Inspect full workstation restore progress (read-only)"
 	@echo "  make restore-core   Restore the core i3 workstation in resumable stages"
 	@echo "  make detect         Show detected OS, distro, session, and host profile"
+
+check: ## Check RTK hook rewrites for Codex and Claude Code
+	@$(MAKE) --no-print-directory -f "$(CONFIGS_DIR)/ai/rtk/Makefile" check
 
 status: ## Inspect setup state without sudo or filesystem changes
 	@set -u; \

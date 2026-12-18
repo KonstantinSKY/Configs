@@ -11,6 +11,8 @@ ai/
   claude/statusline-command.sh
   codex/shared/            config.toml, rules, skills shared by every Codex account
   gemini/                  Gemini CLI shell rules
+  herdr/                   Herdr TUI installer and shared settings
+  rtk/                     RTK installer, settings, and Codex hooks
 ```
 
 ## Install
@@ -40,11 +42,18 @@ history and logins are untouched. A release a running process uses is kept.
 Preview with `make -f ai/Makefile prune-codex DRY_RUN=1`.
 
 `update` always installs into the default dirs, even when started from an
-account alias. Do not run `codex update` from `codexk`/`codexm`/`codexs`: with
+account alias. Do not run `codex update` from `codexk`/`codexm`: with
 their `CODEX_HOME` the new version would be stored inside that account dir.
 
 AUR packages (`claude-code`, `openai-codex-bin`) are no longer used. Where
 they are still installed, they sit in `/usr/bin` next to the official copy.
+
+Run `make -f ai/Makefile rtk` to install RTK and link the configuration for
+its Claude Code and Codex hooks. See [RTK](rtk/README.md) for the link
+destinations and verification command.
+
+Run `make -f ai/Makefile herdr` to install Herdr TUI and link its shared
+settings. See [Herdr](herdr/README.md) for verification and session commands.
 
 ## Accounts
 
@@ -56,7 +65,7 @@ account   Codex                     Claude
 default   ~/.codex      codex       ~/.claude      claude
 k         ~/.codex-k    codexk      ~/.claude-k    claude-k
 m         ~/.codex-m    codexm      ~/.claude-m    claude-m
-s         ~/.codex-s    codexs      ~/.claude-s    claude-s
+s         -             -           ~/.claude-s    claude-s
 ```
 
 An interactive start from a plain terminal opens a tmux session named after
@@ -78,6 +87,12 @@ change applies to every account on every machine:
 - Codex: `config.toml`, `rules/`, `skills/` -> `codex/shared/`
 - Claude: `settings.json`, `settings.local.json`, `commands/`, `agents/`,
   `skills/`, `rules/` -> `claude/shared/`, plus `statusline-command.sh`
+
+Keep machine-local project trust and account overrides in each account’s
+`dev.config.toml`, outside this repository. The shell aliases select that
+profile when it exists. For direct CLI calls, pass `--profile dev`. Run
+`make -f ai/Makefile verify-codex-configs` to check that the three account
+`config.toml` paths still point to the shared file.
 
 Existing files are kept as `<name>.backup.<date>`. A real `skills/` folder is
 merged into the shared one before it is replaced by the link.
@@ -106,27 +121,38 @@ Remove the file to go back to `/login`. Never commit or print it.
   permissions (git, gh, rg, cargo, and the project's own check/fmt/test make
   targets), and for Rust a hook that formats each edited `.rs` file with the
   project's rustfmt setup (`rustfmt-edited.sh`).
-- `.mcp.json`: the `aix` MCP server, for AIX projects (a `.<name>.aix` marker).
-- `.gitignore`: all of the above is tracked; only the personal
-  `.claude/settings.local.json` is ignored.
+- `.mcp.json`: the `aix` MCP server for AIX projects (a `.<name>.aix` marker),
+  alongside any existing project MCP servers.
+- `.codex/config.toml`: project MCP servers and their tool approvals. The
+  template keeps existing project overrides in this file.
+- `.codex/rules/project.rules`: Git, GitHub CLI, ripgrep, Cargo and declared
+  Make targets. Put hand-written rules in a separate `.rules` file.
+- `.codex/hooks.json`: Rust projects use the shared formatting script for
+  files edited through `apply_patch`. Review the hook in `/hooks` when Codex
+  first discovers it. The same script handles Claude edits.
+- `.gitignore`: shared project settings are tracked. Personal files go in
+  `.claude/settings.local.json` or `.codex/local/`.
 
-Files are copied into the project, not linked, so a repository works on any
-machine. New projects get them automatically: `make new` (projects/Makefile)
+Project setup requires `jq` and Python 3.11 or newer. Codex loads project
+settings when the repository is trusted. If Context7 needs authorization,
+run `codex mcp login context7` from a configured project using the desired
+account alias, then follow the browser login.
+
+New projects get them automatically: `make new` (projects/Makefile)
 creates `AGENTS.md`, `CLAUDE.md` and the base settings, and picking a stack
 (`make rust` from the selector, or `make -f rust/Makefile create`) adds the
 stack layer. For an existing project, or after the template changes:
 
 ```bash
 make -f ai/Makefile claude-project P=<dir> [NEW=1]   # NEW=1 adds AGENTS.md from the template
-make -f ai/Makefile claude-project-all               # every repo under ~/Development/Projects with .claude/settings.json
+make -f ai/Makefile claude-project-all               # configured repos under ~/Development/Projects
 ```
 
-The script only adds and merges, so running it again is safe; it never
-touches `.claude/settings.local.json` other than untracking it.
+Reapplying the template refreshes the generated block in the Codex config and
+the shared project rules. Keep project overrides outside that block.
 
 ## Shared files are written by the agents
 
-The agents update their own settings. Codex, for example, adds a trusted
-project to `config.toml`. Because those files are links into this public
-repository, such changes show up in `git status`. Review the diff before
-committing and leave out private paths.
+Codex can write user settings and TUI approvals into the linked shared files.
+Review changes before committing. Put trust paths for new projects in the
+local profile and project rules in the project itself.

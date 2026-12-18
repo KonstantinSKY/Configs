@@ -1,3 +1,2 @@
 # Shell command policy (non-AIX)
 prefix_rule(pattern=["rg"], decision="allow")
-prefix_rule(pattern=["find"], decision="forbidden")

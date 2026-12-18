@@ -5,33 +5,74 @@ if command -v zeditor >/dev/null 2>&1; then
   # --wait: block until the file is closed, so git commit / crontab -e work.
   export VISUAL="zeditor --wait"
 
-  # All development and agents run on dev. z opens paths there over SSH, where
-  # dev's own inotify sees the agents' writes. If dev is unreachable or a path
-  # is outside the shared Work tree, it falls back to local Zed with polling:
-  # Work is shared between VMs, and external writes may not emit local inotify events.
+  function _configs_zed_project_path {
+    local name="$1" remote="$2" self="$3" directory probe shortcut=0 result
+    case "$name" in
+      ''|-*|*[!A-Za-z0-9_-]*) return 1 ;;
+      aixdev|efsp|efs-platform|ccp|skyccp) shortcut=1 ;;
+      *) [ ! -e "$name" ] && [ ! -L "$name" ] || return 1 ;;
+    esac
+    directory=$(_configs_project_path "$name") || return
+    if [ "$self" = dev ]; then
+      [ -d "$directory" ]; result=$?
+    else
+      printf -v probe 'test -d %q' "$directory"
+      ssh -o BatchMode=yes -o ConnectTimeout=3 "$remote" "$probe"; result=$?
+    fi
+    if [ "$result" -ne 0 ]; then
+      if [ "$shortcut" -eq 1 ]; then
+        printf 'z: could not open project %s at %s on %s\n' "$name" "$directory" "$remote" >&2
+        return 2
+      fi
+      return "$result"
+    fi
+    printf '%s\n' "$directory"
+  }
+
+  # DEV hosts the active projects and AIX. Translate their old Work paths before opening Zed.
   # No arguments: open the current directory. Otherwise pass all of them.
   function z {
     if [ "$#" -eq 0 ]; then set -- .; fi
-    local remote="${Z_REMOTE_HOST:-dev}" shared="$HOME/Work" p abs
-    local self; self=$(hostname | tr '[:upper:]' '[:lower:]')
-    local urls=() use_remote=1
+    local remote="${Z_REMOTE_HOST:-dev-ts}" shared="$HOME/Work" p abs project_path status_code
+    local self; self=$(hostname -s | tr '[:upper:]' '[:lower:]')
+    local urls=() files=() use_remote=1 needs_dev=0 remote_ready=0
 
     [ "$self" = "$remote" ] && use_remote=0
-    if [ "$use_remote" -eq 1 ]; then
-      for p in "$@"; do
-        abs=$(realpath -m -- "$p")
+    if [ "$self" = dev ] && [ "$remote" = dev-ts ]; then use_remote=0; fi
+    for p in "$@"; do
+      abs=$(realpath -m -- "$p") || return
+      if [ "$remote" = dev ] || [ "$remote" = dev-ts ]; then
+        if project_path=$(_configs_zed_project_path "$p" "$remote" "$self"); then
+          abs="$project_path"
+          remote_ready=1
+        else
+          status_code=$?
+          [ "$status_code" -eq 1 ] || return "$status_code"
+        fi
         case "$abs" in
-          "$shared"|"$shared"/*) urls+=("ssh://$remote$abs") ;;
-          *) use_remote=0; break ;;
+          "$shared/Projects"|"$shared/Projects"/*)
+            abs="$DEVELOPMENT_PATH/Projects${abs#"$shared/Projects"}" ;;
+          "$shared/AIX"|"$shared/AIX"/*)
+            abs="$DEVELOPMENT_PATH/AIX${abs#"$shared/AIX"}" ;;
         esac
-      done
-    fi
+      fi
+      files+=("$abs")
+      case "$abs" in
+        "$DEVELOPMENT_PATH/Projects"|"$DEVELOPMENT_PATH/Projects"/*|"$DEVELOPMENT_PATH/AIX"|"$DEVELOPMENT_PATH/AIX"/*)
+          needs_dev=1; urls+=("ssh://$remote$abs") ;;
+        "$shared"|"$shared"/*) urls+=("ssh://$remote$abs") ;;
+        *) use_remote=0 ;;
+      esac
+    done
     if [ "$use_remote" -eq 1 ] &&
-       ssh -o BatchMode=yes -o ConnectTimeout=3 "$remote" true 2>/dev/null; then
+       { [ "$remote_ready" -eq 1 ] || ssh -o BatchMode=yes -o ConnectTimeout=3 "$remote" true 2>/dev/null; }; then
       zeditor "${urls[@]}"
+    elif [ "$needs_dev" -eq 1 ] && [ "$self" != dev ]; then
+      echo "z: could not open DEV paths in one remote session" >&2
+      return 1
     else
       [ "$use_remote" -eq 1 ] && echo "z: $remote unreachable, opening locally with polling" >&2
-      zl "$@"
+      zl "${files[@]}"
     fi
   }
 
@@ -40,6 +81,10 @@ if command -v zeditor >/dev/null 2>&1; then
     if [ "$#" -eq 0 ]; then set -- .; fi
     ZED_FILE_WATCHER_MODE=poll zeditor "$@"
   }
+
+  alias zaixdev='z aixdev'
+  alias zefsp='z efsp'
+  alias zccp='z ccp'
 fi
 
 # SPICE consoles of Proxmox VMs

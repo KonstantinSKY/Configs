@@ -1,0 +1,5 @@
+[tracking]
+enabled = true
+
+[telemetry]
+enabled = false

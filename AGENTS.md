@@ -337,9 +337,10 @@ make -f ai/Makefile prune-codex      # old Codex releases (keeps current + previ
 make -f ai/Makefile accounts         # account dirs linked to ai/*/shared
 ```
 
-- Accounts are `default`, `k`, `m`, `s` for both agents (`~/.codex-k`,
-  `~/.claude-m`, ...), started with the `codexk`/`claude-m` aliases from
-  `shell/rc`.
+- Accounts are `default`, `k`, `m` for Codex and `default`, `k`, `m`, `s` for
+  Claude (`~/.codex-k`, `~/.claude-m`, ...), started with the
+  `codexk`/`claude-m` aliases from `shell/rc`. The Codex `s` account
+  (`~/.codex-s`, `codexs`) was removed on 2026-12-07; do not recreate it.
 - The aliases (`claude`, `claude-k`, `codex`, `codexk`, `claude-m-dev`, `ge`, ...) start an
   interactive agent from a plain terminal in its own tmux session named after
   the alias (`codexk`, `codexk-2`, ...). Inside tmux, for one-shot commands

@@ -39,22 +39,28 @@ update in a tmux session named `upd`, so a dropped ssh (for example when the
 update restarts tailscaled) does not leave apt or pacman hanging; run `upd`
 again to attach to an update that is still in progress.
 
+Use `h` for Herdr, `h sl` to list sessions, and `h aw TARGET --until done` to
+wait for an agent. The [Herdr shortcut RFC](../docs/rfcs/0001-herdr-shell-shortcuts.md)
+lists all shortcuts.
+
 ## Zed on the shared Work filesystem
 
-All development and agents run on `dev`. The `z` function opens paths under
-`~/Work` on `dev` over SSH Remote (`ssh://dev/...`). There, dev's own file
-watcher sees the agents' changes, including git, without polling. Set
-`Z_REMOTE_HOST` to use another host.
+The `z` function opens projects and AIX in `~/Development` on DEV over SSH
+Remote (`ssh://dev-ts/...`). Old paths under `~/Work/Projects` and `~/Work/AIX`
+resolve to the corresponding DEV paths. Shared paths under `~/Work` keep their
+path on DEV. Set `Z_REMOTE_HOST` to select the SSH host.
 
-`z` falls back to local Zed through `zl` when `dev` does not answer SSH within
-3 seconds, when a path is outside `~/Work`, or when the shell already runs on
-`dev`. `zl` always opens locally with `ZED_FILE_WATCHER_MODE=poll`. Polling
+When DEV is unreachable, `z` reports a failure for a DEV project. Shared and
+local paths can fall back to local Zed through `zl`. On DEV, `z` opens paths
+locally. `zl` uses `ZED_FILE_WATCHER_MODE=poll`. Polling
 detects changes made by another VM on the shared Work filesystem even when the
 local kernel sends no file-change event. The variable applies only to that Zed
 invocation; it is not exported into the rest of the shell.
 
-`z` opens the current directory; `z /path/to/project` opens that path, and
-`z a.txt b.txt` opens several files in one call.
+`z aixdev`, `z efsp`, and `z ccp` open projects on DEV. They also work as
+`zaixdev`, `zefsp`, and `zccp`. Use an explicit relative path such as `z ./ccp`
+to open a local file with a shortcut name. `z` opens the current directory,
+and `z a.txt b.txt` opens several files in one call.
 `VISUAL` is `zeditor --wait`, so `git commit` and `crontab -e` wait until the
 file is closed in Zed.
 After changing the function, open a new terminal or source `shell/gui.rc`.

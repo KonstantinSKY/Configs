@@ -4,6 +4,17 @@
     "DISABLE_ERROR_REPORTING": "1"
   },
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "rtk_dir=\"${XDG_CONFIG_HOME:-$HOME/.config}/rtk\"; if { [ \"$rtk_dir/config.toml\" -ef \"${CONFIGS_PATH:-$HOME/Work/Configs}/ai/rtk/config.toml\" ] || [ -f \"$rtk_dir/configs-claude-hook\" ]; } && command -v rtk >/dev/null 2>&1; then exec rtk hook claude; fi"
+          }
+        ]
+      }
+    ],
     "Notification": [
       {
         "hooks": [
@@ -26,7 +37,7 @@
     ]
   },
   "enabledPlugins": {
-    "rust-analyzer-lsp@claude-plugins-official": false,
+    "rust-analyzer-lsp@claude-plugins-official": true,
     "pyright-lsp@claude-plugins-official": false,
     "typescript-lsp@claude-plugins-official": false,
     "session-report@claude-plugins-official": true,
@@ -48,5 +59,6 @@
   },
   "skipDangerousModePermissionPrompt": true,
   "theme": "dark-ansi",
-  "preferredNotifChannel": "terminal_bell"
+  "preferredNotifChannel": "terminal_bell",
+  "model": "fable"
 }

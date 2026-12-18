@@ -1,0 +1,180 @@
+# Representative invocations for the rewrite registry and built-in filters.
+version = "1.4.0"
+
+[rewrite]
+# Version control
+git = ["status", "log -5 --oneline", "diff", "show HEAD", "add README.md", "commit -m example", "checkout main", "push", "pull", "branch", "fetch", "stash list", "worktree list", "ls-tree HEAD"]
+yadm = ["status", "log -5", "diff", "show HEAD", "add README.md", "commit -m example", "checkout main", "push", "pull", "branch", "fetch", "stash list", "worktree list", "ls-tree HEAD"]
+gh = ["pr list", "issue list", "run list", "repo view", "api user", "release list"]
+glab = ["mr list", "issue list", "ci list", "pipeline list", "api user", "release list"]
+gt = ["log"]
+jj = ["log"]
+
+# Build, test, and language tools
+cargo = ["build", "test", "clippy", "check", "fmt", "fmt --check", "install example"]
+dotnet = ["build", "restore"]
+go = ["test ./...", "build ./...", "vet ./..."]
+golangci-lint = ["run"]
+golangci = ["run"]
+gcc = ["-Wall -c example.c"]
+gradle = ["build", "test", "clean", "assembleDebug", "installDebug", "check", "lintDebug", "dependencies", "bootRun"]
+gradlew = ["build", "test", "clean", "assembleDebug", "installDebug", "check", "lintDebug", "dependencies"]
+"./gradlew" = ["build"]
+"gradlew.bat" = ["build"]
+mvn = ["compile", "test", "integration-test", "package", "install", "verify", "deploy", "spring-boot:run"]
+mvnd = ["compile", "test", "integration-test", "package", "install", "verify", "deploy"]
+mvnw = ["test"]
+"./mvnw" = ["test"]
+"mvnw.cmd" = ["test"]
+"mvnd.cmd" = ["test"]
+java = ["-jar example-spring.jar"]
+sbt = ["test", "testOnly Example", "testQuick", "compile", "run", "clean", "assembly", "package"]
+swift = ["build", "test"]
+xcodebuild = ["build"]
+ctest = ["--output-on-failure"]
+make = ["check"]
+just = ["check"]
+task = ["check"]
+nx = ["test example"]
+turbo = ["run build"]
+pio = ["run"]
+trunk = ["build"]
+mix = ["compile", "format"]
+quarto = ["render example.qmd"]
+basedpyright = ["src"]
+ty = ["check src"]
+oxlint = ["src"]
+markdownlint = ["README.md"]
+sqlfluff = ["lint example.sql"]
+yamllint = ["example.yaml"]
+shellcheck = ["example.sh"]
+hadolint = ["Dockerfile"]
+pre-commit = ["run"]
+
+# JavaScript and TypeScript
+npm = ["exec example", "run build", "run-script build", "rum build", "urn build", "x example", "run test"]
+pnpm = ["exec example", "i", "install", "list", "ls", "outdated", "run build", "run-script build"]
+npx = ["example", "tsc --noEmit", "eslint src", "prettier --check .", "next build", "jest", "vitest run", "playwright test", "prisma validate"]
+pnpx = ["tsc --noEmit", "vitest run"]
+"npm exec" = ["tsc --noEmit", "vitest run"]
+"pnpm exec" = ["tsc --noEmit", "vitest run"]
+"pnpm dlx" = ["tsc --noEmit", "vitest run"]
+tsc = ["--noEmit"]
+biome = ["check src"]
+eslint = ["src"]
+lint = ["src"]
+prettier = ["--check ."]
+ng = ["build"]
+next = ["build"]
+jest = ["", "run"]
+vitest = ["", "run"]
+playwright = ["test"]
+prisma = ["validate"]
+bun = ["install", "add example", "remove example", "test", "build src/index.js", "run check", "pm ls", "pm", "x example"]
+bunx = ["example"]
+deno = ["test", "lint", "check src/main.ts", "run src/main.ts", "task check", "compile src/main.ts", "install example"]
+
+# Python, Ruby, and PHP
+ruff = ["check src", "format --check src"]
+pytest = ["-q"]
+"python -m" = ["pytest -q", "mypy src"]
+"python3 -m" = ["pytest -q", "mypy src"]
+mypy = ["src"]
+pip = ["list", "outdated", "install example", "show example"]
+pip3 = ["list", "outdated", "install example", "show example"]
+"uv pip" = ["list", "outdated", "install example", "show example"]
+uv = ["run pytest", "sync"]
+poetry = ["install", "lock", "update"]
+bundle = ["install", "update", "exec rspec", "exec rubocop", "exec rake test"]
+rake = ["test"]
+rails = ["test"]
+"bin/rails" = ["test"]
+rspec = [""]
+rubocop = [""]
+composer = ["install", "update", "require example/package"]
+php = ["artisan test", "-l example.php", "run-tests.php", "vendor/bin/phpunit", "vendor/bin/phpstan analyse src"]
+phpunit = [""]
+phpstan = ["analyse src", "analyze src"]
+pest = [""]
+paratest = [""]
+ecs = ["check src"]
+pint = ["--test"]
+"vendor/bin/phpunit" = [""]
+"vendor/bin/phpstan" = ["analyse src"]
+"vendor/bin/pest" = [""]
+"vendor/bin/paratest" = [""]
+"vendor/bin/ecs" = ["check src"]
+"vendor/bin/pint" = ["--test"]
+
+# Shell and files
+ls = ["-la"]
+tree = ["-L 2"]
+find = [". -name '*.rs'"]
+cat = ["README.md", "-n README.md"]
+head = ["README.md", "-n 5 README.md"]
+tail = ["-n 5 README.md"]
+grep = ["-n example README.md"]
+rg = ["-n example README.md"]
+ast-grep = ["run -p example src"]
+diff = ["old.txt new.txt"]
+wc = ["-l README.md"]
+jq = [". example.json"]
+stat = ["README.md"]
+df = ["-h"]
+du = ["-sh ."]
+ps = ["aux"]
+rsync = ["--dry-run source/ target/"]
+mise = ["run check", "exec -- example", "install", "upgrade"]
+
+# Infrastructure and data
+docker = ["ps", "images", "logs example", "run example", "exec example sh", "build .", "compose ps", "compose logs", "compose build"]
+kubectl = ["get pods", "logs example", "describe pod example", "apply -f example.yaml"]
+oc = ["get pods", "logs example", "describe pod example", "apply -f example.yaml", "status", "adm top nodes"]
+helm = ["list"]
+aws = ["s3 ls"]
+gcloud = ["projects list"]
+psql = ["-c 'SELECT 1'"]
+liquibase = ["status"]
+ansible-playbook = ["--check example.yml"]
+brew = ["install example", "upgrade example"]
+fail2ban-client = ["status"]
+iptables = ["-L"]
+systemctl = ["status example"]
+terraform = ["plan"]
+tofu = ["fmt", "init", "plan", "validate"]
+pulumi = ["preview", "up", "destroy", "refresh", "stack", "stack ls", "stack output", "stack history", "stack select example", "stack init example", "stack rm example", "stack rename example", "stack tag ls", "stack unselect", "stack change-secrets-provider passphrase"]
+shopify = ["theme push", "theme pull"]
+skopeo = ["inspect docker://example.invalid/example"]
+sops = ["example.yaml"]
+nix = ["search nixpkgs example"]
+ollama = ["run example"]
+jira = ["issue list"]
+ssh = ["example.invalid"]
+ping = ["-c 1 example.invalid"]
+curl = ["https://example.invalid"]
+wget = ["https://example.invalid"]
+
+[shell]
+rewrite = [
+  "git status && cargo fmt --check",
+  "git -C . status",
+  "git status 2>&1",
+  "git status --short | head -5",
+  "cat README.md | rg example",
+  "timeout 30 cargo check",
+  "bash -c 'git status'",
+]
+unchanged = [
+  "npm test",
+  "dotnet test",
+  "dotnet format",
+  "g++ -Wall -c example.cpp",
+  "pnpm nx test example",
+  "tail README.md",
+  "docker compose config",
+  "jj log -p",
+  "gh pr list --json number",
+  "git status > status.txt",
+  "echo $(git status)",
+  "rtk bypass cargo test",
+]

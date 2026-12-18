@@ -1,5 +1,6 @@
 .PHONY: all install install-no-update i install-agents install-claude install-codex update prune-codex accounts logins status sync-rules sync-codex-rules sync-codex-rules-all link-ai-shared link-codex-shared link-claude-shared codex-profiles clone-codex clone-claude claude-project claude-project-all backup-codex-configs restore-codex-configs verify-codex-configs verify v k m s
 .DEFAULT_GOAL := help
+.PHONY: rtk herdr
 
 THIS_MAKEFILE := $(abspath $(lastword $(MAKEFILE_LIST)))
 THIS_DIR := $(patsubst %/,%,$(dir $(THIS_MAKEFILE)))
@@ -20,8 +21,8 @@ CODEX_SHARED_DIR := $(THIS_DIR)/codex/shared
 CODEX_RULES_SRC_DIR := $(CODEX_SHARED_DIR)/rules
 CODEX_CONFIG_SHARED := $(CODEX_SHARED_DIR)/config.toml
 CODEX_SKILLS_SHARED := $(CODEX_SHARED_DIR)/skills
-CODEX_PROFILE_MAP := default:.codex k:.codex-k m:.codex-m s:.codex-s
-CODEX_PROFILE_NAMES := k m s
+CODEX_PROFILE_MAP := default:.codex k:.codex-k m:.codex-m
+CODEX_PROFILE_NAMES := k m
 CLAUDE_SHARED_DIR := $(THIS_DIR)/claude/shared
 CLAUDE_PROFILE_NAMES := k m s
 CLAUDE_PROJECT_TPL := $(THIS_DIR)/claude/project
@@ -38,6 +39,12 @@ install-no-update: ## Same as install (kept for the root Makefile)
 	@echo "✅ AI tools installed and configured."
 
 install-agents: install-claude install-codex ## Install claude and codex into ~/.local/bin if missing
+
+rtk: ## Install RTK and link shared RTK and agent hook settings
+	@$(MAKE) --no-print-directory -f "$(THIS_DIR)/rtk/Makefile" install
+
+herdr: ## Install Herdr TUI and link its shared config
+	@$(MAKE) --no-print-directory -f "$(THIS_DIR)/herdr/Makefile" install
 
 # $(call install_agent,name,url,extra env,force): run the official installer,
 # skipping an agent that is already installed unless force is set. The account
@@ -215,29 +222,29 @@ logins: ## Show which Codex/Claude accounts on this machine still need a login
 claude-project: ## Apply the Claude/Codex project setup: make -f ai/Makefile claude-project [P=<dir>] [NEW=1] [KIND=rust|code|docs]
 	@bash "$(CLAUDE_PROJECT_TPL)/apply.sh" $(if $(NEW),--new) "$(or $(P),$(CURDIR))"
 
-claude-project-all: ## Re-apply the project setup to every repo under PROJECTS_ROOT that has .claude/settings.json
+claude-project-all: ## Re-apply the project setup to every configured repo under PROJECTS_ROOT
 	@set -e; \
-	find "$(PROJECTS_ROOT)" -mindepth 3 -maxdepth 4 -path '*/.claude/settings.json' \
-		-not -path '*/target/*' -not -path '*/node_modules/*' | sort | while read -r f; do \
-		d="$${f%/.claude/settings.json}"; \
+	root="$$(realpath "$(PROJECTS_ROOT)")"; \
+	for d in "$$root"/* "$$root"/*/*; do \
 		[ -e "$$d/.git" ] || continue; \
+		[ "$$(realpath "$$d")" = "$$d" ] || continue; \
+		if [ ! -L "$$d/CLAUDE.md" ] && [ ! -f "$$d/.claude/settings.json" ]; then continue; fi; \
 		bash "$(CLAUDE_PROJECT_TPL)/apply.sh" "$$d"; \
 	done
 
 codex-profiles: link-codex-shared ## Restore tracked Codex profile links without auth/history/state
 	@echo "✅ Codex profiles linked to shared config. Login state was not copied."
 
-clone-codex: ## Create Codex profile k|m|s linked to shared config without auth/history/state
+clone-codex: ## Create Codex profile k|m linked to shared config without auth/history/state
 	@set -eu; \
 	profile="$${PROFILE:-$(word 2,$(MAKECMDGOALS))}"; \
 	if [ -z "$$profile" ]; then \
-		echo "Usage: make -f ai/Makefile clone-codex k|m|s"; \
+		echo "Usage: make -f ai/Makefile clone-codex k|m"; \
 		exit 2; \
 	fi; \
 	case "$$profile" in \
 		k) home_dir=".codex-k" ;; \
 		m) home_dir=".codex-m" ;; \
-		s) home_dir=".codex-s" ;; \
 		*) echo "Unknown Codex profile: $$profile. Expected one of: $(CODEX_PROFILE_NAMES)"; exit 2 ;; \
 	esac; \
 	dest="$(HOME)/$$home_dir"; \
@@ -340,21 +347,22 @@ backup-codex-configs: ## Copy live default Codex config.toml into shared config
 
 restore-codex-configs: link-codex-shared ## Link shared Codex config.toml into live profile dirs
 
-verify-codex-configs: ## Compare shared Codex config.toml with live profile dirs
-	@echo "Comparing shared Codex config with live files..."
+verify-codex-configs: ## Check that every Codex account links to the shared config
+	@echo "Checking shared Codex config links..."
 	@set -eu; \
 	for pair in $(CODEX_PROFILE_MAP); do \
 		profile="$${pair%%:*}"; \
 		home_dir="$${pair#*:}"; \
 		src="$(CODEX_CONFIG_SHARED)"; \
 		dest="$(HOME)/$$home_dir/config.toml"; \
-		if cmp -s "$$src" "$$dest"; then \
-			echo "same: $$profile"; \
+		if [ -L "$$dest" ] && [ -r "$$dest" ] && [ "$$(readlink -f "$$dest")" = "$$(readlink -f "$$src")" ]; then \
+			echo "linked: $$profile"; \
 		else \
-			echo "differs: $$profile ($$src vs $$dest)"; \
-			exit 1; \
+			echo "invalid config link: $$profile ($$dest)"; \
+			failed=1; \
 		fi; \
-	done
+	done; \
+	exit "$${failed:-0}"
 
 status: ## Read-only: agent binaries, account dirs linked to shared config, logins
 	@echo "🤖 AI agents on $$(hostname)"

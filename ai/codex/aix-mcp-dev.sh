@@ -30,7 +30,7 @@ while true; do
         fi
     done
     if [[ $marker_dir == / ]]; then
-        work_dir=/var/tmp/aix
+        work_dir=$development/aix-tmp
         break
     fi
     marker_dir=${marker_dir%/*}

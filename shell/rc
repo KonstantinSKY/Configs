@@ -16,15 +16,10 @@ esac
 export WORK
 export CONFIGS_PATH="$WORK/Configs"
 export DEVELOPMENT_PATH="$HOME/Development"
+export PROJECTS_PATH="$DEVELOPMENT_PATH/Projects"
 case "$(hostname -s)" in
-  [Dd][Ee][Vv])
-    _configs_on_dev=1
-    export PROJECTS_PATH="$DEVELOPMENT_PATH/Projects"
-    ;;
-  *)
-    _configs_on_dev=0
-    export PROJECTS_PATH="$WORK/Projects"
-    ;;
+  [Dd][Ee][Vv]) _configs_on_dev=1 ;;
+  *) _configs_on_dev=0 ;;
 esac
 export BACKUPS_PATH="$WORK/BackUps"
 CONFIGS_SHELL_DIR="${CONFIGS_SHELL_DIR:-$CONFIGS_PATH/shell}"
@@ -75,13 +70,18 @@ function _configs_dev_command {
   fi
 }
 
-function project {
-  local name="${1:-}" directory="$DEVELOPMENT_PATH/Projects"
-  case "$name" in
-    '') ;;
-    efsp) directory="$directory/efs-platform" ;;
-    *) directory="$directory/$name" ;;
+function _configs_project_path {
+  case "${1:-}" in
+    '') printf '%s\n' "$PROJECTS_PATH" ;;
+    efsp) printf '%s/efs-platform\n' "$PROJECTS_PATH" ;;
+    ccp) printf '%s/skyccp\n' "$PROJECTS_PATH" ;;
+    *) printf '%s/%s\n' "$PROJECTS_PATH" "$1" ;;
   esac
+}
+
+function project {
+  local name="${1:-}" directory
+  directory=$(_configs_project_path "$name") || return
   if [ "$_configs_on_dev" -eq 1 ]; then
     cd -- "$directory" || return
     if [ -z "$name" ]; then command ls -ls; fi
@@ -102,7 +102,8 @@ alias Projects='project'
 alias AIX='_configs_enter_aix'
 alias aixdev='project aixdev'
 alias efsp='project efsp'
-alias ccp='project skyccp'
+alias efsi='./bin/instance'
+alias ccp='project ccp'
 
 # Frameworks such as oh-my-zsh predefine some of these names as aliases.
 unalias la chx cdl 2>/dev/null
@@ -133,6 +134,8 @@ alias eos='ssh eos'
 alias prod='ssh prod'
 alias cachy='ssh cachy'
 alias feva='ssh feva@feva'
+alias imac='ssh imac'
+alias mac='ssh mac'
 alias pve-ts='ssh pve-ts'
 alias dev-ts='ssh dev-ts'
 alias end-ts='ssh end-ts'
@@ -141,6 +144,8 @@ alias prod-ts='ssh prod-ts'
 alias cachy-ts='ssh cachy-ts'
 alias feva-ts='ssh feva-ts'
 alias win-ts='ssh win-ts'
+alias imac-ts='ssh imac-ts'
+alias mac-ts='ssh mac-ts'
 
 # win/win2/win3: independent Windows shells kept in tmux sessions on pve,
 # so they survive connection drops.
@@ -304,6 +309,77 @@ unset _t
 alias tm="_tmux_connect"
 alias tl="tmux list-sessions"
 
+# --- Herdr ---------------------------------------------------------------
+
+# Keep native Herdr arguments and allow shortcuts after global options.
+unalias h 2>/dev/null || true
+function h {
+  local -a herdr_options=()
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --session|--machine|--remote|--remote-keybindings)
+        [ "$#" -ge 2 ] || break
+        herdr_options+=("$1" "$2")
+        shift 2 ;;
+      --session=*|--machine=*|--remote=*|--remote-keybindings=*|--handoff)
+        herdr_options+=("$1")
+        shift ;;
+      *) break ;;
+    esac
+  done
+
+  case "${1:-}" in
+    sl) shift; set -- session list "$@" ;;
+    sa) shift; set -- session attach "$@" ;;
+    ss) shift; set -- session stop "$@" ;;
+    sd) shift; set -- session delete "$@" ;;
+
+    al) shift; set -- agent list "$@" ;;
+    aa) shift; set -- agent attach "$@" ;;
+    af) shift; set -- agent focus "$@" ;;
+    ag) shift; set -- agent get "$@" ;;
+    ak) shift; set -- agent send-keys "$@" ;;
+    an) shift; set -- agent rename "$@" ;;
+    ap) shift; set -- agent prompt "$@" ;;
+    ar) shift; set -- agent read "$@" ;;
+    as) shift; set -- agent start "$@" ;;
+    aw) shift; set -- agent wait "$@" ;;
+
+    wl) shift; set -- workspace list "$@" ;;
+    wc) shift; set -- workspace create "$@" ;;
+    wf) shift; set -- workspace focus "$@" ;;
+    wn) shift; set -- workspace rename "$@" ;;
+    wx) shift; set -- workspace close "$@" ;;
+
+    pl) shift; set -- pane list "$@" ;;
+    pc) shift; set -- pane current "$@" ;;
+    pf) shift; set -- pane focus "$@" ;;
+    pr) shift; set -- pane read "$@" ;;
+    ps) shift; set -- pane split "$@" ;;
+    px) shift; set -- pane close "$@" ;;
+    pz) shift; set -- pane zoom "$@" ;;
+
+    tl) shift; set -- tab list "$@" ;;
+    tc) shift; set -- tab create "$@" ;;
+    tf) shift; set -- tab focus "$@" ;;
+    tn) shift; set -- tab rename "$@" ;;
+    tx) shift; set -- tab close "$@" ;;
+
+    wtl) shift; set -- worktree list "$@" ;;
+    wtc) shift; set -- worktree create "$@" ;;
+    wto) shift; set -- worktree open "$@" ;;
+    wtr) shift; set -- worktree remove "$@" ;;
+
+    ml) shift; set -- machine list "$@" ;;
+    ms) shift; set -- machine status "$@" ;;
+    is) shift; set -- integration status "$@" ;;
+    sv) shift; set -- status server "$@" ;;
+    cr) shift; set -- server reload-config "$@" ;;
+  esac
+
+  command herdr "${herdr_options[@]}" "$@"
+}
+
 # --- AIX and AI agents ---------------------------------------------------
 
 if [ "$_configs_on_dev" -eq 1 ]; then
@@ -319,7 +395,7 @@ else
       "$WORK/Projects"|"$WORK/Projects"/*)
         directory="$DEVELOPMENT_PATH/Projects${directory#"$WORK/Projects"}" ;;
       "$DEVELOPMENT_PATH"/*) ;;
-      *) directory=/var/tmp/aix ;;
+      *) directory="$DEVELOPMENT_PATH/aix-tmp" ;;
     esac
     _configs_dev_command "$directory" /usr/bin/env "AIX_HOME=$DEVELOPMENT_PATH/AIX" \
       "$DEVELOPMENT_PATH/AIX/bin/aix" "$@"
@@ -348,7 +424,7 @@ function _agent_is_batch {
   case "$program:${1:-}" in
     codex:exec|codex:e|codex:review|codex:login|codex:logout|codex:mcp|\
     codex:mcp-server|codex:app-server|codex:completion|codex:sandbox|\
-    codex:debug|codex:apply|codex:a|codex:cloud|codex:features|codex:help|\
+    codex:debug|codex:apply|codex:a|codex:cloud|codex:features|codex:help|codex:plugin|\
     codex:update)
       return 0 ;;
     claude:mcp|claude:plugin|claude:plugins|claude:doctor|claude:update|\
@@ -373,10 +449,27 @@ function _agent {
   local name="$1" program="$2" bin session n=2
   shift 2
 
+  local -a profile_args=()
+  local arg
+  if [ "$program" = codex ] && [ -r "${CODEX_HOME:-$HOME/.codex}/dev.config.toml" ]; then
+    case "${1:-}" in
+      agents|login|logout|plugin|app-server|remote-control|completion|update|doctor|debug|apply|a|migrate-rollouts|cloud|exec-server|features|help)
+        ;;
+      *)
+        profile_args=(--profile dev)
+        for arg in "$@"; do
+          case "$arg" in
+            -p|-p?*|--profile|--profile=*) profile_args=(); break ;;
+          esac
+        done
+        ;;
+    esac
+  fi
+
   if [ -n "${TMUX:-}" ] || [ ! -t 0 ] || [ ! -t 1 ] ||
      ! command -v tmux >/dev/null 2>&1 ||
      _agent_is_batch "$program" "$@"; then
-    command "$program" "$@"
+    command "$program" "${profile_args[@]}" "$@"
     return
   fi
 
@@ -416,7 +509,7 @@ function _agent {
     return
   fi
 
-  tmux new-session -s "$session" -c "$PWD" "${envs[@]}" -- "$bin" "$@"
+  tmux new-session -s "$session" -c "$PWD" "${envs[@]}" -- "$bin" "${profile_args[@]}" "$@"
 }
 
 # Run one Claude account through the shared session wrapper.  The profile is the
@@ -473,12 +566,10 @@ alias claudes='_claude s'
 alias codex='_agent codex codex'
 alias gemini='_agent gemini gemini'
 alias ge='_agent gemini gemini'
-alias codexs='CODEX_HOME=$HOME/.codex-s _agent codexs codex'
 alias codexm='CODEX_HOME=$HOME/.codex-m _agent codexm codex'
 alias codexk='CODEX_HOME=$HOME/.codex-k _agent codexk codex'
 # AIX dev variants: same accounts, but run freshly-built aix-mcp (AIX_DEV_HOME)
 alias codex-dev='AIX_DEV_HOME="$DEVELOPMENT_PATH/Projects/aixdev" _agent codex-dev codex'
-alias codexs-dev='AIX_DEV_HOME="$DEVELOPMENT_PATH/Projects/aixdev" CODEX_HOME=$HOME/.codex-s _agent codexs-dev codex'
 alias codexm-dev='AIX_DEV_HOME="$DEVELOPMENT_PATH/Projects/aixdev" CODEX_HOME=$HOME/.codex-m _agent codexm-dev codex'
 alias codexk-dev='AIX_DEV_HOME="$DEVELOPMENT_PATH/Projects/aixdev" CODEX_HOME=$HOME/.codex-k _agent codexk-dev codex'
 alias claude-dev='AIX_DEV_HOME="$DEVELOPMENT_PATH/Projects/aixdev" _claude default'
