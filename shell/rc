@@ -100,6 +100,7 @@ function _configs_enter_aix {
 
 alias Projects='project'
 alias AIX='_configs_enter_aix'
+alias aip='project ai'
 alias aixdev='project aixdev'
 alias efsp='project efsp'
 alias efsi='./bin/instance'
