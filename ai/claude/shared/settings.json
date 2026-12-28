@@ -3,6 +3,56 @@
     "DISABLE_TELEMETRY": "1",
     "DISABLE_ERROR_REPORTING": "1"
   },
+  "sandbox": {
+    "filesystem": {
+      "allowWrite": [
+        "/home/sky/Development/.sccache",
+        "/home/sky/.cargo/registry",
+        "/home/sky/.cargo/git"
+      ],
+      "allowRead": [
+        "/home/sky/.cargo/config.toml",
+        "/home/sky/.cargo/sccache.toml",
+        "/home/sky/.config/sccache/config",
+        "/home/sky/.rustup",
+        "/home/sky/.local/bin/sccache",
+        "/home/sky/Work/Configs/rust/cargo-config.toml",
+        "/home/sky/Work/Configs/ai/sccache/config",
+        "/home/sky/Work/Configs/ai/sccache/sccache.toml",
+        "/home/sky/Work/Configs/ai/sccache/rustc-wrapper"
+      ],
+      "denyRead": [
+        "/home/sky/.cargo/credentials.toml",
+        "/home/sky/.cargo/credentials"
+      ],
+      "denyWrite": [
+        "/home/sky/.cargo/credentials.toml",
+        "/home/sky/.cargo/credentials",
+        "/home/sky/.cargo/config.toml",
+        "/home/sky/.cargo/sccache.toml",
+        "/home/sky/.config/sccache/config",
+        "/home/sky/.rustup",
+        "/home/sky/.local/bin/sccache",
+        "/home/sky/Work/Configs/rust/cargo-config.toml",
+        "/home/sky/Work/Configs/ai/sccache/config",
+        "/home/sky/Work/Configs/ai/sccache/sccache.toml",
+        "/home/sky/Work/Configs/ai/sccache/rustc-wrapper"
+      ]
+    },
+    "network": {
+      "allowUnixSockets": [
+        "/home/sky/.config/sccache/server.sock"
+      ]
+    }
+  },
+  "permissions": {
+    "deny": [
+      "Read(//home/sky/.cargo/credentials.toml)",
+      "Edit(//home/sky/.cargo/credentials.toml)",
+      "Read(//home/sky/.cargo/credentials)",
+      "Edit(//home/sky/.cargo/credentials)"
+    ]
+  },
   "hooks": {
     "PreToolUse": [
       {

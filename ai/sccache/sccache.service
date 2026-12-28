@@ -1,0 +1,20 @@
+[Unit]
+Description=Shared sccache for DEV Cargo builds
+ConditionPathIsMountPoint=%h/Development
+
+[Service]
+Type=exec
+UMask=0077
+Environment=SCCACHE_CONF=%h/.config/sccache/config
+Environment=SCCACHE_SERVER_UDS=%h/.config/sccache/server.sock
+Environment=SCCACHE_IDLE_TIMEOUT=0
+Environment=SCCACHE_START_SERVER=1
+Environment=SCCACHE_NO_DAEMON=1
+UnsetEnvironment=SCCACHE_CLIENT_SIDE SCCACHE_DIR SCCACHE_CACHE_SIZE
+ExecStartPre=/usr/bin/python3 -I %h/Work/Configs/ai/sccache/install.py --check
+ExecStart=%h/.local/bin/sccache
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

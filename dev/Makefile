@@ -4,7 +4,7 @@ export PATH := $(HOME)/.local/bin:$(HOME)/.cargo/bin:$(PATH)
 .PHONY: help h status st restore r restore-packages restore-workspace restore-user \
 	restore-ai restore-desktop restore-devtools verify v verify-shell verify-ai \
 	verify-devtools restore-rust restore-python-tools rust-install python-tools-install \
-	verify-rust devtools-install devtools-verify cargo-config-link
+	verify-rust devtools-install devtools-verify cargo-config-link restore-cargo
 .DEFAULT_GOAL := help
 
 THIS_MAKEFILE := $(abspath $(lastword $(MAKEFILE_LIST)))
@@ -87,7 +87,8 @@ help h: ## Show dev restore commands
 	@echo "  restore-ai         Codex/Claude binaries and shared profile links"
 	@echo "  restore-desktop    desktop packages/fonts when supported"
 	@echo "  restore-devtools   Rust/Node/Python/Docker/SQLite build tools"
-	@echo "  restore-rust       Rust toolchains, components, targets, cargo tools, ~/.cargo/config.toml link"
+	@echo "  restore-rust       Rust toolchains, components, targets, cargo tools and Cargo configuration"
+	@echo "  restore-cargo      Link Cargo and sccache configs and enable the DEV user service"
 	@echo "  restore-python-tools Modern Python tools, currently uv"
 	@echo
 	@echo "AIX is intentionally not installed or verified by this profile."
@@ -195,9 +196,21 @@ restore-rust: check-work ## Install Rust toolchains, components, targets, and ca
 		mkdir -p "$(STATE_DIR)"; \
 		printf '%s\n' rust > "$(STATE_DIR)/rust"; \
 	fi
-	@$(MAKE) --no-print-directory -f "$(THIS_MAKEFILE)" cargo-config-link
+	@if mountpoint -q "$(HOME)/Development"; then \
+		$(MAKE) --no-print-directory -f "$(THIS_MAKEFILE)" restore-cargo; \
+	else \
+		$(MAKE) --no-print-directory -f "$(THIS_MAKEFILE)" cargo-config-link; \
+	fi
+
+restore-cargo: check-work ## Restore Cargo and sccache on the mounted DEV disk
+	@$(MAKE) --no-print-directory -f "$(AI_MAKEFILE)" sccache
 
 cargo-config-link: check-work ## Link ~/.cargo/config.toml → Configs/rust/cargo-config.toml (dev only)
+	@if [[ -e "$(CARGO_CONFIG_TARGET)" || -L "$(CARGO_CONFIG_TARGET)" ]]; then \
+		cmp -s "$(CARGO_CONFIG_SOURCE)" "$(CARGO_CONFIG_TARGET)" || { \
+			echo "Review $(CARGO_CONFIG_TARGET) before linking"; exit 1; \
+		}; \
+	fi
 	@$(call link,$(CARGO_CONFIG_SOURCE),$(CARGO_CONFIG_TARGET))
 
 restore-python-tools: check-work python-tools-install ## Install modern Python tooling and save checkpoint

@@ -2,12 +2,16 @@
 # Linked as ~/.cargo/config.toml by `make -f dev/Makefile restore-rust`
 # (target: cargo-config-link). Do not link on PROD or release-build hosts.
 #
-# Parallel rustc frontend: ~20% faster clean `cargo check`/`build`
-# (measured on aixdev, 16 vCPU, 2026-11-20); threads=16 gave no extra gain.
+# DEV trial: 12 frontend threads. On aixdev (16 vCPU, 2026-11-20),
+# 8 threads improved clean check/build by ~20%; 16 gave no extra gain.
 # RUSTC_BOOTSTRAP=1 lets stable toolchains accept -Z flags.
 # Caveat: unstable #![feature] code compiles here but fails in CI/PROD.
+
+# Load the DEV sccache settings linked beside config.toml by restore-cargo.
+include = [{ path = "sccache.toml", optional = true }]
+
 [build]
-rustflags = ["-Z", "threads=8"]
+rustflags = ["-Z", "threads=12"]
 
 [env]
 RUSTC_BOOTSTRAP = "1"

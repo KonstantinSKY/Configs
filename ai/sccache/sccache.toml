@@ -1,0 +1,11 @@
+# DEV Cargo defaults maintained in Configs.
+
+[build]
+rustc-wrapper = "/home/sky/Work/Configs/ai/sccache/rustc-wrapper"
+
+[env]
+SCCACHE_CONF = "/home/sky/.config/sccache/config"
+SCCACHE_SERVER_UDS = "/home/sky/.config/sccache/server.sock"
+SCCACHE_ALLOW_INCREMENTAL = "1"
+SCCACHE_IGNORE_SERVER_IO_ERROR = "1"
+SCCACHE_CLIENT_SIDE = "1"

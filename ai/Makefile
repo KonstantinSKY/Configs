@@ -1,6 +1,6 @@
 .PHONY: all install install-no-update i install-agents install-claude install-codex update prune-codex accounts logins status sync-rules sync-codex-rules sync-codex-rules-all link-ai-shared link-codex-shared link-claude-shared codex-profiles clone-codex clone-claude claude-project claude-project-all backup-codex-configs restore-codex-configs verify-codex-configs verify v k m s
 .DEFAULT_GOAL := help
-.PHONY: rtk herdr
+.PHONY: rtk herdr sccache
 
 THIS_MAKEFILE := $(abspath $(lastword $(MAKEFILE_LIST)))
 THIS_DIR := $(patsubst %/,%,$(dir $(THIS_MAKEFILE)))
@@ -45,6 +45,9 @@ rtk: ## Install RTK and link shared RTK and agent hook settings
 
 herdr: ## Install Herdr TUI and link its shared config
 	@$(MAKE) --no-print-directory -f "$(THIS_DIR)/herdr/Makefile" install
+
+sccache: ## Install and configure the shared Sccache on the DEV development disk
+	@python3 -I "$(THIS_DIR)/sccache/install.py"
 
 # $(call install_agent,name,url,extra env,force): run the official installer,
 # skipping an agent that is already installed unless force is set. The account

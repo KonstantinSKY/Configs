@@ -36,6 +36,11 @@ _configs_path_prepend "$HOME/.cargo/bin"
 _configs_path_prepend "$HOME/.local/share/fnm"
 export PATH
 
+if [ "$_configs_on_dev" = 1 ] && [ -L "$HOME/.config/sccache/config" ]; then
+  export SCCACHE_CONF="${SCCACHE_CONF:-$HOME/.config/sccache/config}"
+  export SCCACHE_SERVER_UDS="${SCCACHE_SERVER_UDS:-$HOME/.config/sccache/server.sock}"
+fi
+
 # --- Editor --------------------------------------------------------------
 
 if command -v nvim >/dev/null 2>&1; then

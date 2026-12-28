@@ -1,0 +1,19 @@
+#!/usr/bin/python3 -I
+"""Use sccache unless the sandbox denies access to the configured socket."""
+
+import os
+import socket
+import sys
+
+
+try:
+    with socket.socket(socket.AF_UNIX) as client:
+        client.connect(os.environ["SCCACHE_SERVER_UDS"])
+except PermissionError:
+    # Keep the compiler inside the same sandbox. Only fall back for access denials.
+    os.execvp(sys.argv[1], sys.argv[1:])
+except (FileNotFoundError, ConnectionRefusedError):
+    # Let sccache handle its usual on-demand startup.
+    pass
+
+os.execv("/home/sky/.local/bin/sccache", ["sccache", *sys.argv[1:]])

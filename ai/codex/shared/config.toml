@@ -1,6 +1,30 @@
 model = "gpt-6.2-sol"
 model_reasoning_effort = "medium"
 
+default_permissions = "dev-cargo"
+
+[permissions.dev-cargo]
+extends = ":workspace"
+
+[permissions.dev-cargo.filesystem]
+"/home/sky/Development/.sccache" = "write"
+"/home/sky/.cargo/registry" = "write"
+"/home/sky/.cargo/git" = "write"
+"/home/sky/.cargo/config.toml" = "read"
+"/home/sky/.cargo/sccache.toml" = "read"
+"/home/sky/.config/sccache/config" = "read"
+"/home/sky/.rustup" = "read"
+"/home/sky/.local/bin/sccache" = "read"
+"/home/sky/Work/Configs/rust/cargo-config.toml" = "read"
+"/home/sky/Work/Configs/ai/sccache/config" = "read"
+"/home/sky/Work/Configs/ai/sccache/sccache.toml" = "read"
+"/home/sky/Work/Configs/ai/sccache/rustc-wrapper" = "read"
+"/home/sky/.cargo/credentials.toml" = "deny"
+"/home/sky/.cargo/credentials" = "deny"
+
+[permissions.dev-cargo.network.unix_sockets]
+"/home/sky/.config/sccache/server.sock" = "allow"
+
 [tui]
 notifications = ["approval-requested", "agent-turn-complete"]
 notification_condition = "always"
