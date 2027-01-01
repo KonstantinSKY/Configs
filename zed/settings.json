@@ -46,15 +46,15 @@
     "dock": "left",
     "diagnostic_badges": true, // error / warning counts next to names
     "git_status_indicator": true, // M / D / ? letters, so git status is not mistaken for errors
-    "file_scan_exclusions": [
-      "**/.git",
-      "**/target",
-      "**/node_modules",
-      "**/__pycache__",
-      "**/.venv",
-      "**/*.lock",
-    ],
+    "auto_fold_dirs": false,
   },
+  "file_scan_exclusions": [
+    "...",
+    "**/target",
+    "**/node_modules",
+    "**/__pycache__",
+    "**/.venv",
+  ],
   // ==========================================
   // PRIVACY SETTINGS
   // ==========================================
@@ -309,8 +309,7 @@
       "format_on_save": "off",
       "formatter": null,
     },
-    // "ini": { ... }, // wrong case — Zed registers the language as "INI"
-    "INI": {
+    "ini": {
       "tab_size": 4,
       "hard_tabs": false,
       "formatter": "language_server",
@@ -324,6 +323,21 @@
   // ==========================================
   "ssh_connections": [
     {
+      "host": "dev-ts",
+      "args": [
+        "-F",
+        "/home/sky/.ssh/config"
+      ],
+      "projects": [
+        {
+          "paths": [
+            "/home/sky/Development/Projects/aixdev"
+          ]
+        }
+      ],
+      "nickname": "DEV"
+    },
+    {
       "host": "dt",
       "args": [
         "-F",
@@ -333,11 +347,6 @@
         {
           "paths": [
             "/home/sky/Work"
-          ]
-        },
-        {
-          "paths": [
-            "/home/sky/Work/Projects/aixdev"
           ]
         },
         {
@@ -385,10 +394,6 @@
   // ==========================================
   "lsp": {
     "rust-analyzer": {
-      "binary": {
-        "path": "/usr/lib/rustup/bin/rust-analyzer",
-        // "arguments": [], // empty array duplicates default; safe to drop
-      },
       "initialization_options": {
         "cargo": {
           "allFeatures": true,

@@ -1,0 +1,8 @@
+{
+  "name": "ast-grep",
+  "version": "1.0.0",
+  "description": "Structural code search with AST-grep.",
+  "author": { "name": "Configs" },
+  "license": "MIT",
+  "skills": ["./ast-grep"]
+}

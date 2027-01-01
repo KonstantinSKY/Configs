@@ -1,6 +1,8 @@
-.PHONY: all install install-no-update i install-agents install-claude install-codex update prune-codex accounts logins status sync-rules sync-codex-rules sync-codex-rules-all link-ai-shared link-codex-shared link-claude-shared codex-profiles clone-codex clone-claude claude-project claude-project-all backup-codex-configs restore-codex-configs verify-codex-configs verify v k m s
+.PHONY: all install install-no-update i install-agents install-claude install-codex update prune-codex accounts logins status sync-rules sync-codex-rules sync-codex-rules-all link-ai-shared link-codex-shared link-claude-shared codex-profiles clone-codex clone-claude backup-codex-configs restore-codex-configs verify-codex-configs verify v k m s
 .DEFAULT_GOAL := help
-.PHONY: rtk herdr sccache
+.PHONY: rtk rtk-update herdr rust-code-mcp sccache
+.PHONY: ast-grep
+.PHONY: web web-dev web-prod
 
 THIS_MAKEFILE := $(abspath $(lastword $(MAKEFILE_LIST)))
 THIS_DIR := $(patsubst %/,%,$(dir $(THIS_MAKEFILE)))
@@ -25,8 +27,29 @@ CODEX_PROFILE_MAP := default:.codex k:.codex-k m:.codex-m
 CODEX_PROFILE_NAMES := k m
 CLAUDE_SHARED_DIR := $(THIS_DIR)/claude/shared
 CLAUDE_PROFILE_NAMES := k m s
-CLAUDE_PROJECT_TPL := $(THIS_DIR)/claude/project
-PROJECTS_ROOT ?= $(HOME)/Development/Projects
+
+AI_WEB_SSH := ssh -o ExitOnForwardFailure=yes -o ServerAliveInterval=20 -o ServerAliveCountMax=3
+AI_WEB_DEV := -L 127.0.0.1:8089:127.0.0.1:8089
+AI_WEB_PROD := -L 127.0.0.1:8088:127.0.0.1:8088
+AI_WEB_SESSION := 'exec tmux new-session -A -s ai-web-dev -c "$$HOME/Development/Projects/ai" \
+	-e "PATH=$$HOME/.cargo/bin:$$HOME/.local/bin:$$PATH" make web-dev'
+AI_WEB_CHECK := case "$$(hostname -s)" in [Dd][Ee][Vv]) echo "Open the tunnel from EOS. On DEV the sites are local." >&2; exit 1;; esac
+
+web: ## Connect to both AI sites on DEV from the workstation
+	@$(AI_WEB_CHECK)
+	@echo "WebDev   http://127.0.0.1:8089/"
+	@echo "WebProd  http://127.0.0.1:8088/"
+	@$(AI_WEB_SSH) -t $(AI_WEB_DEV) $(AI_WEB_PROD) dev $(AI_WEB_SESSION)
+
+web-dev: ## Start or reattach to the AI preview on DEV and forward port 8089
+	@$(AI_WEB_CHECK)
+	@echo "WebDev   http://127.0.0.1:8089/"
+	@$(AI_WEB_SSH) -t $(AI_WEB_DEV) dev $(AI_WEB_SESSION)
+
+web-prod: ## Forward the published AI site on DEV to local port 8088
+	@$(AI_WEB_CHECK)
+	@echo "WebProd  http://127.0.0.1:8088/"
+	@$(AI_WEB_SSH) -N $(AI_WEB_PROD) dev
 
 all: install ## Install AI packages, sync rules, and verify
 
@@ -43,11 +66,21 @@ install-agents: install-claude install-codex ## Install claude and codex into ~/
 rtk: ## Install RTK and link shared RTK and agent hook settings
 	@$(MAKE) --no-print-directory -f "$(THIS_DIR)/rtk/Makefile" install
 
+rtk-update: ## Update the installed RTK to the pinned Configs release
+	@$(MAKE) --no-print-directory -f "$(THIS_DIR)/rtk/Makefile" update
+
 herdr: ## Install Herdr TUI and link its shared config
 	@$(MAKE) --no-print-directory -f "$(THIS_DIR)/herdr/Makefile" install
 
+rust-code-mcp: ## List the Rust Code MCP installation and project daemon commands
+	@$(MAKE) --no-print-directory -f "$(THIS_DIR)/rust-code-mcp/Makefile" help
+
 sccache: ## Install and configure the shared Sccache on the DEV development disk
 	@python3 -I "$(THIS_DIR)/sccache/install.py"
+
+ast-grep: ## Install the pinned AST-grep CLI and register its shared agent skill
+	@bash "$(THIS_DIR)/ast-grep/install.sh"
+	@bash "$(THIS_DIR)/ast-grep/claude-install.sh"
 
 # $(call install_agent,name,url,extra env,force): run the official installer,
 # skipping an agent that is already installed unless force is set. The account
@@ -220,19 +253,6 @@ logins: ## Show which Codex/Claude accounts on this machine still need a login
 		if [ -e "$$dir/.credentials.json" ]; then echo "  ✅ $$cmd"; \
 		elif [ -d "$$dir" ]; then echo "  ⏳ $$cmd  (run: $$cmd, then /login)"; \
 		else echo "  ➖ $$cmd  (no $$dir; run: make -f ai/Makefile accounts)"; fi; \
-	done
-
-claude-project: ## Apply the Claude/Codex project setup: make -f ai/Makefile claude-project [P=<dir>] [NEW=1] [KIND=rust|code|docs]
-	@bash "$(CLAUDE_PROJECT_TPL)/apply.sh" $(if $(NEW),--new) "$(or $(P),$(CURDIR))"
-
-claude-project-all: ## Re-apply the project setup to every configured repo under PROJECTS_ROOT
-	@set -e; \
-	root="$$(realpath "$(PROJECTS_ROOT)")"; \
-	for d in "$$root"/* "$$root"/*/*; do \
-		[ -e "$$d/.git" ] || continue; \
-		[ "$$(realpath "$$d")" = "$$d" ] || continue; \
-		if [ ! -L "$$d/CLAUDE.md" ] && [ ! -f "$$d/.claude/settings.json" ]; then continue; fi; \
-		bash "$(CLAUDE_PROJECT_TPL)/apply.sh" "$$d"; \
 	done
 
 codex-profiles: link-codex-shared ## Restore tracked Codex profile links without auth/history/state

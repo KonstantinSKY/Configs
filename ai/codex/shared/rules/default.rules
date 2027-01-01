@@ -1,2 +1,7 @@
 # Common Git inspection commands.
 prefix_rule(pattern=["git", ["status", "diff", "log", "show", "ls-files"]], decision="allow")
+prefix_rule(pattern=["cp", "--update=none-fail", "--", "/tmp/ai-mcp-development.Iqfs4S/work/target/debug/ai-mcp", "/home/sky/Development/Projects/ai/target/debug/ai-mcp"], decision="allow")
+prefix_rule(pattern=["/bin/bash", "-lc", "RUSTC_WRAPPER='' rtk cargo build --locked --offline -p ai-cli"], decision="allow")
+prefix_rule(pattern=["rustfmt", "+nightly", "--config", "skip_children=true", "crates/cli/src/dry_run.rs"], decision="allow")
+prefix_rule(pattern=["env", "CARGO_NET_OFFLINE=true", "RUSTC_WRAPPER=", "RUST_TEST_THREADS=1", "env", "-u", "AI_ROLES_DB", "-u", "AI_AGENTS_DB", "-u", "AI_PROJECTS_DB", "-u", "AI_HOME", "cargo", "xtask", "ai", "deploy", "--home", "/home/sky/Development/AI"], decision="allow")
+prefix_rule(pattern=["env", "CARGO_NET_OFFLINE=true", "RUSTC_WRAPPER=", "RUST_TEST_THREADS=1", "env", "-u", "AI_ROLES_DB", "-u", "AI_AGENTS_DB", "-u", "AI_PROJECTS_DB", "-u", "AI_HOME", "cargo", "xtask", "mcp", "deploy", "--home", "/home/sky/Development/AI"], decision="allow")

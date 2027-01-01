@@ -32,6 +32,22 @@ shell there from other machines. The `aix` command and its `s`, `m`, and `a`
 shortcuts run on DEV, preserving the project when called from a corresponding
 directory on `~/Work`.
 
+When the AI CLI is installed in `~/.local/bin`, `ai admin`, `ai project` and
+`ai manager` pass their arguments to the CLI. Use `ai project current` to check
+the active project before launching its manager. `ai status` and `ai help` use
+the Configs AI Makefile.
+
+From any directory on EOS, use `aiweb` to open both AI web tunnels to DEV in
+one terminal. Use `webdev` for [the preview](http://127.0.0.1:8089/) or
+`webprod` for [the published site](http://127.0.0.1:8088/) alone. The matching
+Makefile commands are `ai web`, `ai web-dev` and `ai web-prod`.
+
+Keep the terminal open while browsing. `aiweb` and `webdev` attach to the
+`ai-web-dev` tmux session on DEV, starting `make web-dev` if needed. After a
+disconnect, repeat the same command on EOS. Use Ctrl+B then D to detach and
+leave the preview running. Ctrl+C stops the preview. For `webprod`, Ctrl+C
+closes the tunnel.
+
 tmux is never started automatically: use `t1`..`t5`, `tm <session>` to attach
 to any named session, and `tl` to list sessions. AIX creates its own tmux
 sessions when started from a plain shell. `upd` and `updf` run the system
@@ -50,6 +66,12 @@ Remote (`ssh://dev-ts/...`). Old paths under `~/Work/Projects` and `~/Work/AIX`
 resolve to the corresponding DEV paths. Shared paths under `~/Work` keep their
 path on DEV. Set `Z_REMOTE_HOST` to select the SSH host.
 
+On EOS, `make -f zed/Makefile remote` installs Zed 1.33.0 in
+`~/.local/opt/zed-remote` for SSH sessions. This version has a matching
+server on DEV. The SSH profile in `~/.local/share/zed-remote` links to
+`zed/settings.json` and keeps its own session history. The launcher disables
+automatic updates for this copy. Local launches use the system editor.
+
 When DEV is unreachable, `z` reports a failure for a DEV project. Shared and
 local paths can fall back to local Zed through `zl`. On DEV, `z` opens paths
 locally. `zl` uses `ZED_FILE_WATCHER_MODE=poll`. Polling
@@ -57,8 +79,9 @@ detects changes made by another VM on the shared Work filesystem even when the
 local kernel sends no file-change event. The variable applies only to that Zed
 invocation; it is not exported into the rest of the shell.
 
-`z aixdev`, `z efsp`, and `z ccp` open projects on DEV. They also work as
-`zaixdev`, `zefsp`, and `zccp`. Use an explicit relative path such as `z ./ccp`
+`z ai`, `z aixdev`, `z efsp`, `z ccp`, and `z sky_wallet` open projects on DEV.
+Their aliases are `zai`, `zaixdev`, `zefsp`, `zccp`, and `zwal`, respectively.
+Use an explicit relative path such as `z ./ccp`
 to open a local file with a shortcut name. `z` opens the current directory,
 and `z a.txt b.txt` opens several files in one call.
 `VISUAL` is `zeditor --wait`, so `git commit` and `crontab -e` wait until the

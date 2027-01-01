@@ -6,6 +6,7 @@ every machine (Arch and Debian families).
 ```text
 ai/
   Makefile                 install, accounts, status, verify
+  ast-grep/                Structural search CLI and shared agent skill
   claude/shared/           settings and folders shared by every Claude account
   claude/profiles/         tracked claude.json/settings snapshots (claude/Makefile)
   claude/statusline-command.sh
@@ -13,6 +14,7 @@ ai/
   gemini/                  Gemini CLI shell rules
   herdr/                   Herdr TUI installer and shared settings
   rtk/                     RTK installer, settings, and Codex hooks
+  sccache/                 Global Cargo compiler cache installer for DEV
 ```
 
 ## Install
@@ -54,6 +56,13 @@ destinations and verification command.
 
 Run `make -f ai/Makefile herdr` to install Herdr TUI and link its shared
 settings. See [Herdr](herdr/README.md) for verification and session commands.
+
+Run `make -f ai/Makefile ast-grep` to install the structural search CLI.
+See [AST-grep](ast-grep/README.md) for the shared skill and complete output with RTK.
+
+Run `make -f ai/Makefile sccache` on DEV to configure a persistent Cargo
+compiler cache. See [Sccache](sccache/README.md) for storage, sandbox behavior,
+and diagnostics.
 
 ## Accounts
 
@@ -109,47 +118,6 @@ refreshed, so one token per account can serve several machines. When
 outside this repository), the `claude`/`claude-k`/... aliases pass it as
 `CLAUDE_CODE_OAUTH_TOKEN` for that launch only, and it wins over `/login`.
 Remove the file to go back to `/login`. Never commit or print it.
-
-## Project setup
-
-`claude/project/` is the per-project template that Claude and Codex share:
-
-- `AGENTS.md` (from `AGENTS.md.template`) is the instruction file; Codex reads
-  it, and `CLAUDE.md` is a link to it, so both agents read the same text.
-- `.claude/settings.json`: coding plugins (context7, feature-dev; Rust adds
-  rust-analyzer-lsp; MCP server projects add mcp-server-dev), routine
-  permissions (git, gh, rg, cargo, and the project's own check/fmt/test make
-  targets), and for Rust a hook that formats each edited `.rs` file with the
-  project's rustfmt setup (`rustfmt-edited.sh`).
-- `.mcp.json`: the `aix` MCP server for AIX projects (a `.<name>.aix` marker),
-  alongside any existing project MCP servers.
-- `.codex/config.toml`: project MCP servers and their tool approvals. The
-  template keeps existing project overrides in this file.
-- `.codex/rules/project.rules`: Git, GitHub CLI, ripgrep, Cargo and declared
-  Make targets. Put hand-written rules in a separate `.rules` file.
-- `.codex/hooks.json`: Rust projects use the shared formatting script for
-  files edited through `apply_patch`. Review the hook in `/hooks` when Codex
-  first discovers it. The same script handles Claude edits.
-- `.gitignore`: shared project settings are tracked. Personal files go in
-  `.claude/settings.local.json` or `.codex/local/`.
-
-Project setup requires `jq` and Python 3.11 or newer. Codex loads project
-settings when the repository is trusted. If Context7 needs authorization,
-run `codex mcp login context7` from a configured project using the desired
-account alias, then follow the browser login.
-
-New projects get them automatically: `make new` (projects/Makefile)
-creates `AGENTS.md`, `CLAUDE.md` and the base settings, and picking a stack
-(`make rust` from the selector, or `make -f rust/Makefile create`) adds the
-stack layer. For an existing project, or after the template changes:
-
-```bash
-make -f ai/Makefile claude-project P=<dir> [NEW=1]   # NEW=1 adds AGENTS.md from the template
-make -f ai/Makefile claude-project-all               # configured repos under ~/Development/Projects
-```
-
-Reapplying the template refreshes the generated block in the Codex config and
-the shared project rules. Keep project overrides outside that block.
 
 ## Shared files are written by the agents
 

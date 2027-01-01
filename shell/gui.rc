@@ -9,7 +9,7 @@ if command -v zeditor >/dev/null 2>&1; then
     local name="$1" remote="$2" self="$3" directory probe shortcut=0 result
     case "$name" in
       ''|-*|*[!A-Za-z0-9_-]*) return 1 ;;
-      aixdev|efsp|efs-platform|ccp|skyccp) shortcut=1 ;;
+      ai|aixdev|efsp|efs-platform|ccp|skyccp|sky_wallet) shortcut=1 ;;
       *) [ ! -e "$name" ] && [ ! -L "$name" ] || return 1 ;;
     esac
     directory=$(_configs_project_path "$name") || return
@@ -66,7 +66,13 @@ if command -v zeditor >/dev/null 2>&1; then
     done
     if [ "$use_remote" -eq 1 ] &&
        { [ "$remote_ready" -eq 1 ] || ssh -o BatchMode=yes -o ConnectTimeout=3 "$remote" true 2>/dev/null; }; then
-      zeditor "${urls[@]}"
+      local ssh_editor="$HOME/.local/opt/zed-remote/bin/zed"
+      if [ -x "$ssh_editor" ]; then
+        ZED_UPDATE_EXPLANATION="SSH editor managed by Configs" \
+          "$ssh_editor" --user-data-dir "$HOME/.local/share/zed-remote" "${urls[@]}"
+      else
+        zeditor "${urls[@]}"
+      fi
     elif [ "$needs_dev" -eq 1 ] && [ "$self" != dev ]; then
       echo "z: could not open DEV paths in one remote session" >&2
       return 1
@@ -82,9 +88,11 @@ if command -v zeditor >/dev/null 2>&1; then
     ZED_FILE_WATCHER_MODE=poll zeditor "$@"
   }
 
+  alias zai='z ai'
   alias zaixdev='z aixdev'
   alias zefsp='z efsp'
   alias zccp='z ccp'
+  alias zwal='z sky_wallet'
 fi
 
 # SPICE consoles of Proxmox VMs

@@ -11,6 +11,19 @@ make -f ai/Makefile rtk
 make -f ai/rtk/Makefile verify
 ```
 
+To update an existing installation to the version selected in Configs:
+
+```sh
+make -f ai/Makefile rtk-update
+```
+
+For a new stable release, update the version and both archive checksums in
+[Makefile](Makefile) and review the version and cases in
+[hook-check.toml](hook-check.toml). The update verifies the archive and tests
+both agents' hook rewrites in a temporary home before replacing the binary.
+It prints the path to the saved previous binary for rollback. The daily
+`make user-update` continues to update the AI agents through their installers.
+
 - `~/.config/rtk/config.toml` (or the equivalent under `XDG_CONFIG_HOME`)
   links to [config.toml](config.toml) and enables the shared Claude Code hook
   on this machine.

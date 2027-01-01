@@ -1,0 +1,4 @@
+[mcp_servers.rust-code-mcp]
+command = "rust-code-mcp-project"
+disabled_tools = ["clear_cache", "clear_runtime", "crate_skeleton", "index_codebase", "read_file_content"]
+tool_timeout_sec = 600

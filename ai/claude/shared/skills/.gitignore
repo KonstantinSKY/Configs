@@ -1,2 +1,2 @@
-# Per-machine sync state written by Claude
-synced/*/.last-complete-round
+# Account-synced skill contents and state written by Claude
+/synced/

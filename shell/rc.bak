@@ -1,0 +1,738 @@
+# Configs shell layer: shared by bash and zsh on every machine.
+#
+# Loaded from the block that `make -f shell/Makefile link` writes into
+# ~/.bashrc and ~/.zshrc. That block sets CONFIGS_SHELL_DIR first.
+#
+# Order: shared settings -> gui.rc or server.rc -> zsh prompt -> local.rc
+
+case $- in
+  *i*) ;;
+  *) return ;;
+esac
+
+# --- Paths ---------------------------------------------------------------
+
+[ -d "$HOME/Work" ] && WORK="$HOME/Work" || WORK="$HOME"
+export WORK
+export CONFIGS_PATH="$WORK/Configs"
+export DEVELOPMENT_PATH="$HOME/Development"
+export PROJECTS_PATH="$DEVELOPMENT_PATH/Projects"
+case "$(hostname -s)" in
+  [Dd][Ee][Vv]) _configs_on_dev=1 ;;
+  *) _configs_on_dev=0 ;;
+esac
+export BACKUPS_PATH="$WORK/BackUps"
+CONFIGS_SHELL_DIR="${CONFIGS_SHELL_DIR:-$CONFIGS_PATH/shell}"
+
+function _configs_path_prepend {
+  [ -d "$1" ] || return 0
+  case ":$PATH:" in
+    *":$1:"*) ;;
+    *) PATH="$1:$PATH" ;;
+  esac
+}
+_configs_path_prepend "$HOME/.local/bin"
+_configs_path_prepend "$HOME/.cargo/bin"
+_configs_path_prepend "$HOME/.local/share/fnm"
+export PATH
+
+if [ "$_configs_on_dev" = 1 ] && [ -L "$HOME/.config/sccache/config" ]; then
+  export SCCACHE_CONF="${SCCACHE_CONF:-$HOME/.config/sccache/config}"
+  export SCCACHE_SERVER_UDS="${SCCACHE_SERVER_UDS:-$HOME/.config/sccache/server.sock}"
+fi
+
+# --- Editor --------------------------------------------------------------
+
+if command -v nvim >/dev/null 2>&1; then
+  EDITOR=nvim
+elif command -v vim >/dev/null 2>&1; then
+  EDITOR=vim
+else
+  EDITOR=vi
+fi
+export EDITOR
+export VISUAL="$EDITOR"
+
+function choose_editor { command "$EDITOR" "$@"; }
+alias v=choose_editor
+alias vi=choose_editor
+
+# --- Everyday helpers ----------------------------------------------------
+
+alias Configs='cd "$CONFIGS_PATH" && ls -ls'
+
+function _configs_dev_command {
+  local directory="$1" remote_command arg
+  shift
+  printf -v remote_command 'cd -- %q && exec' "$directory"
+  for arg in "$@"; do
+    printf -v remote_command '%s %q' "$remote_command" "$arg"
+  done
+  if [ -t 0 ] && [ -t 1 ]; then
+    command ssh -t dev-ts "$remote_command"
+  else
+    command ssh dev-ts "$remote_command"
+  fi
+}
+
+function _configs_project_path {
+  case "${1:-}" in
+    '') printf '%s\n' "$PROJECTS_PATH" ;;
+    efsp) printf '%s/efs-platform\n' "$PROJECTS_PATH" ;;
+    ccp) printf '%s/skyccp\n' "$PROJECTS_PATH" ;;
+    *) printf '%s/%s\n' "$PROJECTS_PATH" "$1" ;;
+  esac
+}
+
+function project {
+  local name="${1:-}" directory
+  directory=$(_configs_project_path "$name") || return
+  if [ "$_configs_on_dev" -eq 1 ]; then
+    cd -- "$directory" || return
+    if [ -z "$name" ]; then command ls -ls; fi
+  else
+    _configs_dev_command "$directory" /bin/bash -i
+  fi
+}
+
+function _configs_enter_aix {
+  if [ "$_configs_on_dev" -eq 1 ]; then
+    cd -- "$DEVELOPMENT_PATH/AIX"
+  else
+    _configs_dev_command "$DEVELOPMENT_PATH/AIX" /bin/bash -i
+  fi
+}
+
+alias Projects='project'
+alias AIX='_configs_enter_aix'
+alias aip='project ai'
+alias aixdev='project aixdev'
+alias efsp='project efsp'
+alias efsi='./bin/instance'
+alias ccp='project ccp'
+
+# Frameworks such as oh-my-zsh predefine some of these names as aliases.
+unalias la chx cdl 2>/dev/null
+function la { command ls "$@" -la --color=auto; }
+function chx { command chmod u+x "$@"; }
+function cdl { cd "$@" && ls -la --color=auto; }
+
+if command -v bat >/dev/null 2>&1; then
+  alias cat='bat --paging=never'
+  alias lcat='/usr/bin/cat'
+elif command -v batcat >/dev/null 2>&1; then
+  alias cat='batcat --paging=never'
+  alias lcat='/usr/bin/cat'
+fi
+
+# Send deletes to trash when the helper is available.
+if command -v trash >/dev/null 2>&1; then
+  alias rm='trash'
+  alias trashbox='trash --help'
+fi
+
+alias rsss="remote_start_sudo_script.sh"
+# SSH to the machines by name; addresses live in the private ~/.ssh/config.
+alias pve='ssh pve'
+alias dev='ssh dev'
+alias end='ssh end'
+alias eos='ssh eos'
+alias prod='ssh prod'
+alias cachy='ssh cachy'
+alias feva='ssh feva@feva'
+alias imac='ssh imac'
+alias mac='ssh mac'
+alias pve-ts='ssh pve-ts'
+alias dev-ts='ssh dev-ts'
+alias end-ts='ssh end-ts'
+alias eos-ts='ssh eos-ts'
+alias prod-ts='ssh prod-ts'
+alias cachy-ts='ssh cachy-ts'
+alias feva-ts='ssh feva-ts'
+alias win-ts='ssh win-ts'
+alias imac-ts='ssh imac-ts'
+alias mac-ts='ssh mac-ts'
+
+# win/win2/win3: independent Windows shells kept in tmux sessions on pve,
+# so they survive connection drops.
+function _win_session {
+  local session="$1"
+
+  if [ "$(hostname -s)" != pve ]; then
+    ssh -t pve tmux new-session -A -s "$session" ssh win
+  elif [ -n "${TMUX:-}" ]; then
+    tmux has-session -t "=$session" 2>/dev/null || tmux new-session -d -s "$session" ssh win
+    tmux switch-client -t "=$session"
+  else
+    tmux new-session -A -s "$session" ssh win
+  fi
+}
+
+unalias win win2 win3 2>/dev/null
+function win { _win_session win; }
+function win2 { _win_session win-2; }
+function win3 { _win_session win-3; }
+
+# wrdp: Windows desktop over RDP via Tailscale, home shared as drive "home".
+alias wrdp='xfreerdp3 /v:win /u:sky /dynamic-resolution +clipboard /drive:home,"$HOME"'
+
+# MT4 under Wine on dev (systemd --user units, terminal in ~/mt4 there).
+alias mt4restart='ssh dev systemctl --user restart mt4-roboforex-02'
+alias mt4status='ssh dev systemctl --user --no-pager status mt4-roboforex-02 mt4-vnc'
+
+# MT4 under Wine on the iMac, same layout as dev: Xvfb :99, x11vnc on the
+# Tailscale address port 5901, terminal in ~/mt4 there. LaunchDaemons
+# local.mt4.{xvfb,vnc,roboforex-03} start at boot and run as sky; the
+# ~/mt4/bin/ctl.sh helper there controls the terminal without sudo.
+# On the Mac itself the commands run locally; elsewhere they go through "ssh imac".
+function _imac_sh {
+  if [ "$(uname -s)" = Darwin ]; then
+    (cd && sh -c "$1")
+  else
+    ssh imac "$1"
+  fi
+}
+unalias imt4 imt4vnc imt4stop imt4restart imt4status 2>/dev/null
+
+# Start whatever is not running, then open the MT4 screen when this machine has a display.
+function imt4 {
+  _imac_sh 'mt4/bin/ctl.sh start' || return 1
+  if [ "$(uname -s)" = Darwin ] || { [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v vncviewer >/dev/null 2>&1; }; then
+    imt4vnc
+  else
+    echo "MT4 is running on the iMac; open its screen with imt4vnc on a machine with a display."
+  fi
+}
+
+# MT4 screen over VNC. The password is fetched once over ssh and cached locally;
+# the address comes from the "imac" entry in ~/.ssh/config.
+function imt4vnc {
+  if [ "$(uname -s)" = Darwin ]; then
+    open "vnc://:$(cat "$HOME/mt4/vnc-password.txt")@$(tailscale ip -4):5901"
+    return
+  fi
+  local pw="$HOME/.config/mt4/imac-vnc.passwd"
+  if [ ! -s "$pw" ]; then
+    mkdir -p "${pw%/*}"
+    (umask 077; ssh imac cat .vnc/passwd > "$pw") || { rm -f "$pw"; return 1; }
+  fi
+  local host
+  host=$(ssh -G imac | awk '$1 == "hostname" { print $2 }')
+  vncviewer -passwd "$pw" "$host::5901" >/dev/null 2>&1 &
+}
+
+# Stop and restart touch only the terminal; the screen and VNC keep running.
+# imt4stop holds the terminal down (also across reboots) until the next imt4.
+function imt4stop { _imac_sh 'mt4/bin/ctl.sh stop'; }
+function imt4restart { _imac_sh 'mt4/bin/ctl.sh restart'; }
+function imt4status { _imac_sh 'mt4/bin/ctl.sh status'; }
+
+# --- System update (by package family) -----------------------------------
+
+# upd/updf run in a tmux session named "upd", so a dropped ssh does not leave
+# apt or pacman orphaned halfway (an update of tailscale restarts tailscaled and
+# cuts the ssh it came over; an orphaned apt keeps blocking shutdown). Running
+# upd again while one is in progress attaches to it instead of starting another.
+# Inside tmux, without a terminal, or without tmux the update runs directly.
+function _upd_run {
+  if [ -n "${TMUX:-}" ] || [ ! -t 0 ] || [ ! -t 1 ] ||
+     ! command -v tmux >/dev/null 2>&1; then
+    sh -c "$1"
+    return
+  fi
+
+  if tmux has-session -t "=upd" 2>/dev/null; then
+    echo "upd: an update is already running, attaching" >&2
+    tmux attach-session -t "=upd"
+    return
+  fi
+
+  # A running tmux server does not pass this shell's environment on.
+  tmux new-session -s upd -e "PATH=$PATH" -e "CONFIGS_PATH=$CONFIGS_PATH" -- \
+    sh -c "$1"'; s=$?; echo; printf "upd: finished (status %s). Press Enter to close. " "$s"; read -r _; exit "$s"'
+}
+
+if command -v pacman >/dev/null 2>&1; then
+  _UPD_CMD='make -C "$CONFIGS_PATH/eos" update'
+  _UPDF_CMD='make -C "$CONFIGS_PATH/eos" updf'
+elif command -v apt-get >/dev/null 2>&1; then
+  _UPD_CMD='sudo apt-get update && sudo apt-get full-upgrade'
+  _UPDF_CMD="$_UPD_CMD && sudo apt-get autoremove --purge"
+fi
+if [ -n "${_UPD_CMD:-}" ]; then
+  alias upd='_upd_run "$_UPD_CMD"'
+  alias updf='_upd_run "$_UPDF_CMD"'
+fi
+
+# --- tmux: t1..t5 use numbered sessions, tm attaches, tl lists them --------
+
+function _tmux_apply_status {
+  tmux set-option -g mouse on >/dev/null
+  tmux set-option -g status-left-length 40 >/dev/null
+  tmux set-option -g status-left " #h:#S " >/dev/null
+}
+
+function _tmux_connect {
+  local session="$1"
+  _tmux_apply_status
+
+  if [ -n "${TMUX:-}" ]; then
+    tmux switch-client -t "$session"
+  else
+    tmux attach-session -t "$session"
+  fi
+}
+
+function _tmux_slot {
+  local slot="$1"
+  local host="${HOST:-${HOSTNAME:-$(hostname)}}"
+  local legacy_host_session="${host%%.*}_${slot}"
+
+  if tmux has-session -t "$slot" 2>/dev/null; then
+    _tmux_connect "$slot"
+    return
+  fi
+
+  if tmux has-session -t "$legacy_host_session" 2>/dev/null; then
+    tmux rename-session -t "$legacy_host_session" "$slot" 2>/dev/null || true
+
+    if tmux has-session -t "$slot" 2>/dev/null; then
+      _tmux_connect "$slot"
+    else
+      _tmux_connect "$legacy_host_session"
+    fi
+    return
+  fi
+
+  tmux new-session -d -s "$slot"
+  _tmux_connect "$slot"
+}
+
+for _t in 1 2 3 4 5; do
+  alias "t$_t"="_tmux_slot $_t"
+done
+unset _t
+alias tm="_tmux_connect"
+alias tl="tmux list-sessions"
+
+# --- Herdr ---------------------------------------------------------------
+
+# Keep native Herdr arguments and allow shortcuts after global options.
+unalias h 2>/dev/null || true
+function h {
+  if [ "${1:-}" = codex ]; then
+    shift
+    local split_result pane_id launch=codex focus=--focus arg quoted
+    local -a pane_options=()
+    local -a herdr_default=(env -u HERDR_SOCKET_PATH -u HERDR_PANE_ID herdr --session default)
+    while [ "$#" -gt 0 ]; do
+      case "$1" in
+        --background) focus=--no-focus; shift ;;
+        --env)
+          if [ "$#" -lt 2 ]; then
+            printf 'h codex: --env requires NAME=VALUE\n' >&2
+            return 2
+          fi
+          pane_options+=(--env "$2")
+          shift 2 ;;
+        --) shift; break ;;
+        *) break ;;
+      esac
+    done
+    for arg in "$@"; do
+      printf -v quoted '%q' "$arg"
+      launch+=" $quoted"
+    done
+    if ! command -v jq >/dev/null 2>&1; then
+      printf 'h codex requires jq\n' >&2
+      return 127
+    fi
+    split_result=$(command "${herdr_default[@]}" pane split --direction right --cwd "$PWD" "$focus" "${pane_options[@]}") || return
+    pane_id=$(printf '%s\n' "$split_result" |
+      jq -er '.result.pane.pane_id // error(.error.message // "Herdr did not return a pane ID")') || return
+    command "${herdr_default[@]}" pane run "$pane_id" "$launch"
+    return
+  fi
+
+  local -a herdr_options=()
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --session|--machine|--remote|--remote-keybindings)
+        [ "$#" -ge 2 ] || break
+        herdr_options+=("$1" "$2")
+        shift 2 ;;
+      --session=*|--machine=*|--remote=*|--remote-keybindings=*|--handoff)
+        herdr_options+=("$1")
+        shift ;;
+      *) break ;;
+    esac
+  done
+
+  case "${1:-}" in
+    sl) shift; set -- session list "$@" ;;
+    sa) shift; set -- session attach "$@" ;;
+    ss) shift; set -- session stop "$@" ;;
+    sd) shift; set -- session delete "$@" ;;
+
+    al) shift; set -- agent list "$@" ;;
+    aa) shift; set -- agent attach "$@" ;;
+    af) shift; set -- agent focus "$@" ;;
+    ag) shift; set -- agent get "$@" ;;
+    ak) shift; set -- agent send-keys "$@" ;;
+    an) shift; set -- agent rename "$@" ;;
+    ap) shift; set -- agent prompt "$@" ;;
+    ar) shift; set -- agent read "$@" ;;
+    as) shift; set -- agent start "$@" ;;
+    aw) shift; set -- agent wait "$@" ;;
+
+    wl) shift; set -- workspace list "$@" ;;
+    wc) shift; set -- workspace create "$@" ;;
+    wf) shift; set -- workspace focus "$@" ;;
+    wn) shift; set -- workspace rename "$@" ;;
+    wx) shift; set -- workspace close "$@" ;;
+
+    pl) shift; set -- pane list "$@" ;;
+    pc) shift; set -- pane current "$@" ;;
+    pf) shift; set -- pane focus "$@" ;;
+    pr) shift; set -- pane read "$@" ;;
+    ps) shift; set -- pane split "$@" ;;
+    px) shift; set -- pane close "$@" ;;
+    pz) shift; set -- pane zoom "$@" ;;
+
+    tl) shift; set -- tab list "$@" ;;
+    tc) shift; set -- tab create "$@" ;;
+    tf) shift; set -- tab focus "$@" ;;
+    tn) shift; set -- tab rename "$@" ;;
+    tx) shift; set -- tab close "$@" ;;
+
+    wtl) shift; set -- worktree list "$@" ;;
+    wtc) shift; set -- worktree create "$@" ;;
+    wto) shift; set -- worktree open "$@" ;;
+    wtr) shift; set -- worktree remove "$@" ;;
+
+    ml) shift; set -- machine list "$@" ;;
+    ms) shift; set -- machine status "$@" ;;
+    is) shift; set -- integration status "$@" ;;
+    sv) shift; set -- status server "$@" ;;
+    cr) shift; set -- server reload-config "$@" ;;
+  esac
+
+  command herdr "${herdr_options[@]}" "$@"
+}
+
+# --- AIX and AI agents ---------------------------------------------------
+
+if [ "$_configs_on_dev" -eq 1 ]; then
+  if [ -r "$DEVELOPMENT_PATH/AIX/env" ]; then
+    . "$DEVELOPMENT_PATH/AIX/env"
+  fi
+else
+  function aix {
+    local directory="$PWD"
+    case "$directory" in
+      "$WORK/AIX"|"$WORK/AIX"/*)
+        directory="$DEVELOPMENT_PATH/AIX${directory#"$WORK/AIX"}" ;;
+      "$WORK/Projects"|"$WORK/Projects"/*)
+        directory="$DEVELOPMENT_PATH/Projects${directory#"$WORK/Projects"}" ;;
+      "$DEVELOPMENT_PATH"/*) ;;
+      *) directory="$DEVELOPMENT_PATH/aix-tmp" ;;
+    esac
+    _configs_dev_command "$directory" /usr/bin/env "AIX_HOME=$DEVELOPMENT_PATH/AIX" \
+      "$DEVELOPMENT_PATH/AIX/bin/aix" "$@"
+  }
+fi
+
+unalias s m a 2>/dev/null
+alias s='aix s'
+alias m='aix run manager'
+alias a='aix run admin'
+
+function ai {
+  case "${1:-}" in
+    run|admin|manager|project|--help|-h|--version|-V)
+      if [ -x "$HOME/.local/bin/ai" ]; then
+        command "$HOME/.local/bin/ai" "$@"
+        return
+      fi
+      ;;
+  esac
+  command make -s -C "$CONFIGS_PATH/ai" "$@"
+}
+
+alias webdev='ai web-dev'
+alias webprod='ai web-prod'
+alias aiweb='ai web'
+
+# An interactive agent started from a plain terminal runs in its own tmux
+# session (codexk, codexk-2, ...), so a closed window or a dropped ssh does
+# not end it. Inside Herdr or tmux, for one-shot commands (claude -p,
+# codex exec, login, update, --version), or without tmux the agent runs directly.
+# `command codex` always runs it directly. AIX starts agents by absolute
+# path and never goes through these aliases.
+function _agent_is_batch {
+  local program="$1" arg
+  shift
+
+  case "$program:${1:-}" in
+    codex:exec|codex:e|codex:review|codex:login|codex:logout|codex:mcp|\
+    codex:mcp-server|codex:app-server|codex:completion|codex:sandbox|\
+    codex:debug|codex:apply|codex:a|codex:cloud|codex:features|codex:help|codex:plugin|\
+    codex:update)
+      return 0 ;;
+    claude:mcp|claude:plugin|claude:plugins|claude:doctor|claude:update|\
+    claude:upgrade|claude:install|claude:setup-token|claude:config|\
+    claude:auth|claude:agents|claude:migrate-installer)
+      return 0 ;;
+    gemini:mcp|gemini:extensions)
+      return 0 ;;
+  esac
+
+  for arg in "$@"; do
+    case "$program:$arg" in
+      *:-h|*:--help|*:--version|codex:-V|claude:-v|gemini:-v) return 0 ;;
+      claude:-p|claude:--print|gemini:-p|gemini:--prompt) return 0 ;;
+    esac
+  done
+  return 1
+}
+
+# Usage: [VAR=value ...] _agent SESSION PROGRAM [ARGS...]
+function _agent {
+  local name="$1" program="$2" bin session n=2
+  shift 2
+
+  local -a profile_args=()
+  local arg
+  if [ "$program" = codex ] && [ -r "${CODEX_HOME:-$HOME/.codex}/dev.config.toml" ]; then
+    case "${1:-}" in
+      agents|login|logout|plugin|app-server|remote-control|completion|update|doctor|debug|apply|a|migrate-rollouts|cloud|exec-server|features|help)
+        ;;
+      *)
+        profile_args=(--profile dev)
+        for arg in "$@"; do
+          case "$arg" in
+            -p|-p?*|--profile|--profile=*) profile_args=(); break ;;
+          esac
+        done
+        ;;
+    esac
+  fi
+
+  if [ -n "${TMUX:-}" ] || [ "${HERDR_ENV:-}" = 1 ] ||
+     [ ! -t 0 ] || [ ! -t 1 ] ||
+     ! command -v tmux >/dev/null 2>&1 ||
+     _agent_is_batch "$program" "$@"; then
+    command "$program" "${profile_args[@]}" "$@"
+    return
+  fi
+
+  if [ -n "${ZSH_VERSION:-}" ]; then
+    bin="$(whence -p "$program")"
+  else
+    bin="$(type -P "$program")"
+  fi
+  if [ -z "$bin" ]; then
+    echo "$program: not installed" >&2
+    return 127
+  fi
+
+  session="$name"
+  while tmux has-session -t "=$session" 2>/dev/null; do
+    session="$name-$n"
+    n=$((n + 1))
+  done
+
+  # A running tmux server does not pass this shell's environment on.
+  local -a envs
+  envs=(-e "PATH=$PATH")
+  if [ -n "${CODEX_HOME:-}" ]; then envs+=(-e "CODEX_HOME=$CODEX_HOME"); fi
+  if [ -n "${CLAUDE_CONFIG_DIR:-}" ]; then envs+=(-e "CLAUDE_CONFIG_DIR=$CLAUDE_CONFIG_DIR"); fi
+  if [ -n "${AIX_DEV_HOME:-}" ]; then envs+=(-e "AIX_DEV_HOME=$AIX_DEV_HOME"); fi
+
+  # A token must not reach tmux through its arguments (visible in ps) or its
+  # session environment: hand it over in a private file that the new session
+  # reads and removes before the agent starts.
+  if [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then
+    local token_file
+    token_file="$(umask 077 && mktemp "${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/agent-token.XXXXXX")" || return 1
+    printf '%s' "$CLAUDE_CODE_OAUTH_TOKEN" > "$token_file"
+    tmux new-session -s "$session" -c "$PWD" "${envs[@]}" -e "AGENT_TOKEN_FILE=$token_file" -- \
+      sh -c 'CLAUDE_CODE_OAUTH_TOKEN=$(cat "$AGENT_TOKEN_FILE"); rm -f "$AGENT_TOKEN_FILE"; unset AGENT_TOKEN_FILE; export CLAUDE_CODE_OAUTH_TOKEN; exec "$0" "$@"' \
+      "$bin" "$@"
+    return
+  fi
+
+  tmux new-session -s "$session" -c "$PWD" "${envs[@]}" -- "$bin" "${profile_args[@]}" "$@"
+}
+
+# Run one Claude account through the shared session wrapper.  The profile is the
+# only input: this helper owns both the config directory and the session name, so
+# aliases cannot accidentally point one account at another account's state.
+# Usage: [AIX_DEV_HOME=...] _claude PROFILE [ARGS...]
+function _claude {
+  local profile="$1" config_dir session
+  shift
+
+  case "$profile" in
+    default)
+      config_dir="$HOME/.claude"
+      session="claude"
+      ;;
+    k|m|s)
+      config_dir="$HOME/.claude-$profile"
+      session="claude-$profile"
+      ;;
+    *)
+      echo "claude: unknown account profile: $profile" >&2
+      return 2
+      ;;
+  esac
+
+  if [ -n "${AIX_DEV_HOME:-}" ]; then
+    session="$session-dev"
+  fi
+
+  # A long-lived token (`claude setup-token`) next to the account's own state
+  # wins over its /login; without one the account logs in as before.
+  local token=""
+  if [ -r "$config_dir/.oauth-token" ]; then
+    token="$(head -n1 "$config_dir/.oauth-token" | tr -d '[:space:]')"
+  fi
+  if [ -n "$token" ]; then
+    CLAUDE_CONFIG_DIR="$config_dir" CLAUDE_CODE_OAUTH_TOKEN="$token" _agent "$session" claude "$@"
+  else
+    CLAUDE_CONFIG_DIR="$config_dir" _agent "$session" claude "$@"
+  fi
+}
+
+# Canonical Claude account commands.
+alias claude='_claude default'
+alias claude-k='_claude k'
+alias claude-m='_claude m'
+alias claude-s='_claude s'
+
+# Backward-compatible spellings.
+alias claudek='_claude k'
+alias claudem='_claude m'
+alias claudes='_claude s'
+
+alias codex='_agent codex codex'
+alias gemini='_agent gemini gemini'
+alias ge='_agent gemini gemini'
+alias codexm='CODEX_HOME=$HOME/.codex-m _agent codexm codex'
+alias codexk='CODEX_HOME=$HOME/.codex-k _agent codexk codex'
+# AIX dev variants: same accounts, but run freshly-built aix-mcp (AIX_DEV_HOME)
+alias codex-dev='AIX_DEV_HOME="$DEVELOPMENT_PATH/Projects/aixdev" _agent codex-dev codex'
+alias codexm-dev='AIX_DEV_HOME="$DEVELOPMENT_PATH/Projects/aixdev" CODEX_HOME=$HOME/.codex-m _agent codexm-dev codex'
+alias codexk-dev='AIX_DEV_HOME="$DEVELOPMENT_PATH/Projects/aixdev" CODEX_HOME=$HOME/.codex-k _agent codexk-dev codex'
+alias claude-dev='AIX_DEV_HOME="$DEVELOPMENT_PATH/Projects/aixdev" _claude default'
+alias claude-k-dev='AIX_DEV_HOME="$DEVELOPMENT_PATH/Projects/aixdev" _claude k'
+alias claude-m-dev='AIX_DEV_HOME="$DEVELOPMENT_PATH/Projects/aixdev" _claude m'
+alias claude-s-dev='AIX_DEV_HOME="$DEVELOPMENT_PATH/Projects/aixdev" _claude s'
+
+# Backward-compatible dev spellings.
+alias claudek-dev='claude-k-dev'
+alias claudem-dev='claude-m-dev'
+alias claudes-dev='claude-s-dev'
+
+# --- pass: pull before and push after every change -----------------------
+
+export PASSWORD_STORE_DIR="$WORK/.password-store"
+
+function _pw_pull {
+  command pass git pull --rebase --autostash
+}
+
+function _pw_push {
+  command pass git push || {
+    echo "pass push failed; local commit is kept"
+    return 1
+  }
+}
+
+function pw {
+  _pw_pull || return
+  command pass "$@"
+}
+
+function pws {
+  command pass git status --short --branch
+}
+
+function pwsync {
+  _pw_pull || return
+  _pw_push
+}
+
+function pwedit {
+  _pw_pull || return
+  command pass edit "$@" || return
+  _pw_push
+}
+
+function pwadd {
+  _pw_pull || return
+  command pass insert "$@" || return
+  _pw_push
+}
+
+function pwgen {
+  _pw_pull || return
+  command pass generate "$@" || return
+  _pw_push
+}
+
+# --- fnm (Node version manager) ------------------------------------------
+
+if command -v fnm >/dev/null 2>&1; then
+  eval "$(fnm env --use-on-cd --shell "${ZSH_VERSION:+zsh}${BASH_VERSION:+bash}")"
+fi
+
+# --- Machine class: gui (has a graphical session) or server --------------
+
+if [ -d /usr/share/xsessions ] || [ -d /usr/share/wayland-sessions ]; then
+  CONFIGS_SHELL_CLASS=gui
+else
+  CONFIGS_SHELL_CLASS=server
+fi
+export CONFIGS_SHELL_CLASS
+
+. "$CONFIGS_SHELL_DIR/$CONFIGS_SHELL_CLASS.rc"
+
+# --- zsh only: quiet line editor and powerlevel10k prompt ----------------
+
+if [ -n "${ZSH_VERSION:-}" ]; then
+  # Keep BEL for codex/claude notifications over SSH, not for editing errors.
+  unsetopt beep hist_beep list_beep
+
+  POWERLEVEL9K_LEFT_PROMPT_ELEMENTS=(context os_icon dir vcs)
+  POWERLEVEL9K_RIGHT_PROMPT_ELEMENTS=(status command_execution_time background_jobs direnv asdf virtualenv anaconda pyenv goenv nodenv nvm nodeenv rbenv rvm fvm luaenv jenv plenv phpenv scalaenv haskell_stack kubecontext terraform aws aws_eb_env azure gcloud google_app_cred toolbox ranger nnn xplr vim_shell midnight_commander nix_shell vi_mode todo timewarrior taskwarrior)
+  POWERLEVEL9K_OS_ICON_BACKGROUND='#2B2E37'
+  POWERLEVEL9K_OS_ICON_FOREGROUND='#3f7fbd'
+  POWERLEVEL9K_LINUX_ENDEAVOUROS_ICON=$''
+  POWERLEVEL9K_DIR_BACKGROUND='#3f7fbd'
+  POWERLEVEL9K_DIR_FOREGROUND='#d8dee9'
+  POWERLEVEL9K_CONTEXT_TEMPLATE='%n@%m'
+  unset POWERLEVEL9K_CONTEXT_DEFAULT_CONTENT_EXPANSION
+  unset POWERLEVEL9K_CONTEXT_DEFAULT_VISUAL_IDENTIFIER_EXPANSION
+
+  for _p10k_theme in \
+    /usr/share/zsh-theme-powerlevel10k/powerlevel10k.zsh-theme \
+    /usr/share/powerlevel10k/powerlevel10k.zsh-theme \
+    /opt/homebrew/share/powerlevel10k/powerlevel10k.zsh-theme \
+    /usr/local/share/powerlevel10k/powerlevel10k.zsh-theme \
+    "$HOME/.powerlevel10k/powerlevel10k.zsh-theme"; do
+    if [ -r "$_p10k_theme" ]; then
+      . "$_p10k_theme"
+      break
+    fi
+  done
+  unset _p10k_theme
+  (( $+functions[p10k] )) && p10k reload
+fi
+
+# --- Machine-local additions, kept outside git ---------------------------
+
+if [ -r "$HOME/.config/configs/local.rc" ]; then
+  . "$HOME/.config/configs/local.rc"
+fi

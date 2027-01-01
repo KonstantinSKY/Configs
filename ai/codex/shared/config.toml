@@ -42,3 +42,50 @@ hide_rate_limit_model_nudge = true
 
 [notice.model_migrations]
 "gpt-5.6-sol" = "gpt-6.2-sol"
+
+[projects."/home/sky/Development/Projects/aixdev"]
+trust_level = "trusted"
+
+[projects."/home/sky/Development/Projects/skyccp"]
+trust_level = "trusted"
+
+[projects."/home/sky/Development/AIX"]
+trust_level = "trusted"
+
+[projects."/home/sky/Development/Projects/efs-platform"]
+trust_level = "trusted"
+
+[projects."/home/sky/amazon-agent"]
+trust_level = "trusted"
+
+[projects."/home/sky/Development/aix-tmp/aixdev/run-7099/hl/p/zz-herdrlive-3a52-x"]
+trust_level = "trusted"
+
+[projects."/home/sky/Development/aix-tmp/aixdev/run-7099/hl/p/zz-herdrlive-3a52-c"]
+trust_level = "trusted"
+
+[projects."/home/sky/Development/aix-tmp/aixdev/run-7099/hl/p/zz-herdrlive-3a52-t"]
+trust_level = "trusted"
+
+[projects."/home/sky/Development/aix-tmp/aixdev/run-7106/hl/p/zz-herdrlive-65cb-c"]
+trust_level = "trusted"
+
+[hooks.state]
+
+[hooks.state."/home/sky/Development/Projects/aixdev/.codex/hooks.json:post_tool_use:0:0"]
+trusted_hash = "sha256:2fd0264cdbf7cf2b0414ee9d2fbb6539a59e813a44e317dd5eda6b0be1ba9cf7"
+
+[hooks.state."/home/sky/Development/Projects/skyccp/.codex/hooks.json:post_tool_use:0:0"]
+trusted_hash = "sha256:2fd0264cdbf7cf2b0414ee9d2fbb6539a59e813a44e317dd5eda6b0be1ba9cf7"
+
+[hooks.state."/home/sky/Development/Projects/efs-platform/.codex/hooks.json:post_tool_use:0:0"]
+trusted_hash = "sha256:2fd0264cdbf7cf2b0414ee9d2fbb6539a59e813a44e317dd5eda6b0be1ba9cf7"
+
+[hooks.state."/home/sky/.codex-m/hooks.json:pre_tool_use:0:0"]
+trusted_hash = "sha256:be6c6fcb2978ea348dd05101efed0afcf00efcbfb5d7e78949108142c875a77d"
+
+[hooks.state."/home/sky/.codex-k/hooks.json:pre_tool_use:0:0"]
+trusted_hash = "sha256:be6c6fcb2978ea348dd05101efed0afcf00efcbfb5d7e78949108142c875a77d"
+
+[hooks.state."/home/sky/.codex/hooks.json:pre_tool_use:0:0"]
+trusted_hash = "sha256:be6c6fcb2978ea348dd05101efed0afcf00efcbfb5d7e78949108142c875a77d"

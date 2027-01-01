@@ -448,8 +448,20 @@ alias m='aix run manager'
 alias a='aix run admin'
 
 function ai {
+  case "${1:-}" in
+    run|admin|a|manager|m|project|--help|-h|--version|-V)
+      if [ -x "$HOME/.local/bin/ai" ]; then
+        command "$HOME/.local/bin/ai" "$@"
+        return
+      fi
+      ;;
+  esac
   command make -s -C "$CONFIGS_PATH/ai" "$@"
 }
+
+alias webdev='ai web-dev'
+alias webprod='ai web-prod'
+alias aiweb='ai web'
 
 # An interactive agent started from a plain terminal runs in its own tmux
 # session (codexk, codexk-2, ...), so a closed window or a dropped ssh does

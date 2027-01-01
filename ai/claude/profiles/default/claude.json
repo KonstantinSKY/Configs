@@ -611,20 +611,14 @@
       "/home/sky/Work/Configs",
       "/home/sky/Configs"
     ],
-    "konstantinsky/runner": [
-      "/home/sky/Work/Projects/runner"
-    ],
     "konstantinsky/efs": [
       "/home/sky/Work/efs"
     ],
     "konstantinsky/aixdev": [
-      "/home/sky/Work/Projects/aixdev"
+      "/home/sky/Development/Projects/aixdev"
     ],
     "konstantinsky/sky": [
-      "/home/sky/Work/Projects/sky"
-    ],
-    "konstantinsky/sila": [
-      "/home/sky/Work/Projects/sila"
+      "/home/sky/Development/Projects/sky"
     ]
   },
   "remoteControlUpsellSeenCount": 3,

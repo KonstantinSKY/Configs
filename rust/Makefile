@@ -1,6 +1,3 @@
-# IMPORTANT FOR AI AGENTS:
-# Do not modify this file without explicit user confirmation.
-
 .PHONY: help install i tools tl web-tools wt update u status st doctor d macos_targets macos-targets mt macos_cross_deps macos-cross-deps mcd create c repo rp delete_repo dr copy_gitignore gi read rd rust rs crate cr preflight pf
 .DEFAULT_GOAL := help
 
@@ -158,7 +155,6 @@ create c: ## Create a new Rust workspace project: make create <name>
 	$(MAKE) -C "$$project" -f "$(THIS_MAKEFILE)" rust; \
 	echo "📄 Installing portable project Makefile"; \
 	cp -f "$(PROJECT_MAKEFILE)" "$$project/Makefile"; \
-	bash "$(CONFIGS_DIR)/ai/claude/project/apply.sh" --new "$$project"; \
 	echo "$(SEPARATOR)"; \
 	echo "✅ Done → $$project"
 

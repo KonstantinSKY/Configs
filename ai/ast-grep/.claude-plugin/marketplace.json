@@ -1,0 +1,13 @@
+{
+  "name": "configs-ast-grep",
+  "description": "Structural code search skills for Claude Code.",
+  "owner": {
+    "name": "Configs"
+  },
+  "plugins": [
+    {
+      "name": "ast-grep",
+      "source": "./skill"
+    }
+  ]
+}

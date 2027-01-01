@@ -1,0 +1,9 @@
+[Unit]
+Description=Rust Code MCP for AIXDev
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/bash %h/Work/Configs/ai/rust-code-mcp/run.sh foreground
+ExecStop=/usr/bin/bash %h/Work/Configs/ai/rust-code-mcp/run.sh stop
+TimeoutStopSec=25s
+UMask=0077
