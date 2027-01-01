@@ -26,7 +26,7 @@ The class is detected on every start and exported as `CONFIGS_SHELL_CLASS`.
 Aliases for programs that are not installed are harmless.
 
 `Projects` opens `~/Development/Projects` on DEV. Use `project <name>` to open
-a checkout, or `aixdev` and `efsp` for the existing shortcuts. `AIX` opens
+a checkout, or `aixdev`, `efsp`, `ccp`, and `swp` (`sky_wallet`) for the existing shortcuts. `AIX` opens
 `~/Development/AIX`. These shortcuts change directories on DEV and open an SSH
 shell there from other machines. The `aix` command and its `s`, `m`, and `a`
 shortcuts run on DEV, preserving the project when called from a corresponding

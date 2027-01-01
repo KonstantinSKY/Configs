@@ -80,6 +80,7 @@ function _configs_project_path {
     '') printf '%s\n' "$PROJECTS_PATH" ;;
     efsp) printf '%s/efs-platform\n' "$PROJECTS_PATH" ;;
     ccp) printf '%s/skyccp\n' "$PROJECTS_PATH" ;;
+    swp) printf '%s/sky_wallet\n' "$PROJECTS_PATH" ;;
     *) printf '%s/%s\n' "$PROJECTS_PATH" "$1" ;;
   esac
 }
@@ -110,6 +111,7 @@ alias aixdev='project aixdev'
 alias efsp='project efsp'
 alias efsi='./bin/instance'
 alias ccp='project ccp'
+alias swp='project swp'
 
 # Frameworks such as oh-my-zsh predefine some of these names as aliases.
 unalias la chx cdl 2>/dev/null
